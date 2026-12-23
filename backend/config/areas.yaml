@@ -1,25 +1,61 @@
-# PLACEHOLDER DATA ONLY — NOT REAL OPERATIONAL DATA.
-# Team must confirm Addis Ababa sub-cities, coordinates (km grid), and adjacency (OQ-08).
+# Addis Ababa's 11 sub-cities (OQ-08).
+# Coordinates are approximate centre points on a local km grid centered near Bole/Kirkos.
+# Adjacency reflects neighbouring sub-cities for fallback/reference.
+# Radius widening (OQ-09) uses Euclidean distance steps [5, 10, 20, 1000] km.
 
-_placeholder: true
 areas:
-  - id: bole
-    name: "Bole (placeholder)"
-    x_km: 0.0
-    y_km: 0.0
-    adjacent: [yeka, kirkos]
-  - id: yeka
-    name: "Yeka (placeholder)"
-    x_km: 2.5
-    y_km: 4.0
-    adjacent: [bole, arada]
-  - id: kirkos
-    name: "Kirkos (placeholder)"
-    x_km: -3.0
-    y_km: 1.0
-    adjacent: [bole, arada]
+  - id: addis_ketema
+    name: "Addis Ketema"
+    x_km: -5.5
+    y_km: 3.5
+    adjacent: [arada, gullele, kolfe_keranio, lideta]
+  - id: akaky_kaliti
+    name: "Akaky Kaliti"
+    x_km: 2.0
+    y_km: -10.5
+    adjacent: [bole, lemi_kura, nifas_silk_lafto]
   - id: arada
-    name: "Arada (placeholder)"
+    name: "Arada"
+    x_km: -3.5
+    y_km: 4.0
+    adjacent: [addis_ketema, gullele, kirkos, lideta, yeka]
+  - id: bole
+    name: "Bole"
+    x_km: 2.5
+    y_km: -1.5
+    adjacent: [akaky_kaliti, kirkos, lemi_kura, nifas_silk_lafto, yeka]
+  - id: gullele
+    name: "Gullele"
+    x_km: -4.0
+    y_km: 7.5
+    adjacent: [addis_ketema, arada, kolfe_keranio, yeka]
+  - id: kirkos
+    name: "Kirkos"
     x_km: -2.0
-    y_km: 5.0
-    adjacent: [yeka, kirkos]
+    y_km: 0.5
+    adjacent: [arada, bole, lideta, nifas_silk_lafto, yeka]
+  - id: kolfe_keranio
+    name: "Kolfe Keranio"
+    x_km: -9.0
+    y_km: 2.0
+    adjacent: [addis_ketema, gullele, lideta, nifas_silk_lafto]
+  - id: lemi_kura
+    name: "Lemi Kura"
+    x_km: 7.5
+    y_km: -0.5
+    adjacent: [akaky_kaliti, bole, yeka]
+  - id: lideta
+    name: "Lideta"
+    x_km: -4.5
+    y_km: 1.0
+    adjacent: [addis_ketema, arada, kirkos, kolfe_keranio, nifas_silk_lafto]
+  - id: nifas_silk_lafto
+    name: "Nifas Silk-Lafto"
+    x_km: -3.5
+    y_km: -4.5
+    adjacent: [akaky_kaliti, bole, kirkos, kolfe_keranio, lideta]
+  - id: yeka
+    name: "Yeka"
+    x_km: 1.5
+    y_km: 4.5
+    adjacent: [arada, bole, gullele, kirkos, lemi_kura]

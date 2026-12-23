@@ -1,0 +1,9 @@
+# Deterministic donor eligibility thresholds (docs/06-ai-ml.md §4.2).
+# Weight rule OQ-05: 45_or_more represents >= 45 kg.
+min_age_years: 18
+max_age_years: 65
+min_interval_days: 90
+contact_cooldown_days: 7
+buffer_factor:
+  normal: 1.5
+  urgent: 2.0
