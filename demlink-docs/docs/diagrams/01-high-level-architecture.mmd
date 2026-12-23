@@ -1,0 +1,22 @@
+flowchart LR
+  Donor([Donor<br/>Telegram app]) <-->|messages, buttons| BOT[Telegram channel<br/>bot router]
+  Staff([Blood bank / hospital staff]) <-->|browser| DASH[Staff dashboard<br/>React]
+  DASH -->|HTTPS JSON + token| API[Staff API<br/>FastAPI]
+  BOT --> CORE
+  API --> CORE
+  subgraph CORE[DemLink core - business logic]
+    RULES[Eligibility and<br/>compatibility rules]
+    REC[Recruitment engine<br/>waves, buffer, standby]
+    AGENT[Agent orchestrator<br/>tools + policy]
+    ML[Show-up model<br/>and campaign model]
+    CAMP[Location<br/>recommendation]
+    INTERP[Response<br/>interpretation]
+  end
+  CORE --> STORE[(Data store)]
+  CORE --> SCHED[Scheduler<br/>wake-ups, weekly job]
+  SCHED --> AGENT
+  INTERP --> LLM[LLM service]
+  AGENT -->|send messages| BOT
+  LEARN[Learning job<br/>weekly batch] --> STORE
+  LEARN --> MS[(Model store)]
+  ML --> MS

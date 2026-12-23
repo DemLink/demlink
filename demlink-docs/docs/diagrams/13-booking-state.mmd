@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> booked: donor picks slot and is primary
+  booked --> reconfirmed: reconfirm Yes
+  booked --> cancelled: reconfirm No or no answer
+  reconfirmed --> cancelled: donor cancels
+  booked --> donated: staff outcome
+  reconfirmed --> donated: staff outcome
+  booked --> deferred: staff outcome
+  reconfirmed --> deferred: staff outcome
+  booked --> no_show: staff outcome
+  reconfirmed --> no_show: staff outcome
+  cancelled --> [*]
+  donated --> [*]
+  deferred --> [*]
+  no_show --> [*]

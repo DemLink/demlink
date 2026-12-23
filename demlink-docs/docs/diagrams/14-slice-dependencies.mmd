@@ -1,0 +1,32 @@
+flowchart LR
+  S01[S01 Skeleton and ports] --> S02[S02 Domain and local store]
+  S02 --> S03[S03 Rules and compatibility]
+  S02 --> S04[S04 Simulator and seed data]
+  S03 --> S05[S05 Bot registration]
+  S02 --> S06[S06 Staff API core]
+  S03 --> S07[S07 Ranking and waves]
+  S04 --> S07
+  S06 --> S07
+  S07 --> S08[S08 Responses and booking]
+  S05 --> S08
+  S08 --> S09[S09 LLM interpretation]
+  S04 --> S10[S10 Show-up model]
+  S07 --> S11[S11 Agent orchestrator]
+  S08 --> S11
+  S10 --> S11
+  S10 --> S12[S12 Location recommendation]
+  S04 --> S12
+  S06 --> S13[S13 Dashboard core]
+  S11 --> S14[S14 Dashboard ops and recs]
+  S12 --> S14
+  S13 --> S14
+  S10 --> S15[S15 Learning job]
+  S12 --> S15
+  S11 --> S16[S16 Evaluation and local e2e]
+  S09 --> S16
+  S14 --> S16
+  S15 --> S16
+  S16 --> S17[S17 AWS foundation]
+  S17 --> S18[S18 AWS API, bot, auth]
+  S18 --> S19[S19 AWS agent, Scheduler, Bedrock]
+  S19 --> S20[S20 AWS dashboard, CI/CD, learning job]

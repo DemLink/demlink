@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> consent: /start
+  consent --> language: I agree
+  language --> name
+  name --> gender
+  gender --> blood_type
+  blood_type --> dob
+  dob --> dob: invalid date
+  dob --> weight
+  weight --> last_donation
+  last_donation --> area
+  area --> phone
+  phone --> review
+  review --> done: Confirm, opted_in = true
+  review --> name: Edit
+  done --> done: /start re-opts in

@@ -1,0 +1,62 @@
+flowchart TB
+  subgraph Entry[Entry points]
+    WH[bot/webhook.py<br/>FastAPI app]
+    POLL[adapters/telegram/polling.py<br/>local only]
+    APIM[api/main.py<br/>FastAPI app]
+    RUN[agent/run.py<br/>wake_up handler]
+    CLI[cli.py<br/>seed, tick, train, simulate]
+  end
+  subgraph Services[services - pure business logic]
+    ROUTER[bot/router.py]
+    REG[services/registration.py]
+    RESP[services/responses.py]
+    INT[services/interpretation.py]
+    RULES[rules.py + compatibility.py]
+    RANK[services/ranking.py]
+    WAVES[services/waves.py]
+    RECR[services/recruitment.py]
+    BOOK[services/booking.py]
+    CAMP[services/campaigns.py]
+    FC[services/forecasting.py]
+    EXPL[services/explanations.py]
+  end
+  subgraph Agent[agent]
+    POL[agent/policy.py]
+    TOOLS[agent/tools.py]
+  end
+  subgraph ML[ml]
+    FEAT[ml/features.py]
+    PRED[ml/predict.py]
+    CM[ml/campaign_model.py]
+  end
+  subgraph Ports[ports - interfaces]
+    PREPO[Repositories]
+    PMSG[Messenger]
+    PSCH[Scheduler]
+    PLLM[LLMClient]
+    PMS[ModelStore]
+    PCLK[Clock]
+  end
+  POLL --> WH
+  WH --> ROUTER
+  ROUTER --> REG
+  ROUTER --> RESP
+  RESP --> INT
+  APIM --> RECR
+  APIM --> BOOK
+  APIM --> CAMP
+  RUN --> POL
+  POL --> TOOLS
+  TOOLS --> RULES
+  TOOLS --> RANK
+  TOOLS --> WAVES
+  TOOLS --> BOOK
+  TOOLS --> EXPL
+  RANK --> PRED
+  CAMP --> CM
+  CAMP --> PRED
+  PRED --> FEAT
+  CM --> FEAT
+  Services --> Ports
+  Agent --> Ports
+  ML --> PMS

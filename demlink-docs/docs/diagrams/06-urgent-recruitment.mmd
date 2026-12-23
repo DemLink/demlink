@@ -1,0 +1,22 @@
+flowchart TD
+  A[Staff creates urgent request] --> B[Compute confirm_target<br/>ceil units x 2.0]
+  B --> C[Status AwaitingApproval]
+  C --> D[Agent proposes wave 1<br/>shown to staff with scores]
+  D --> E{Staff approves?}
+  E -->|no / cancel| X([Cancelled])
+  E -->|yes| F[Status Recruiting]
+  F --> G[Hard filter: compatibility,<br/>eligibility, availability]
+  G --> H[Rank by show-up score<br/>baseline if no model]
+  H --> I[Build mixed wave<br/>size from score sum]
+  I --> J[Send messages with Yes / No]
+  J --> K[Schedule check in 30 min]
+  K --> L[Wake up: count confirmations]
+  L --> M{confirmed >= target?}
+  M -->|yes| N[Assign primary and standby<br/>Booked, schedule reconfirm]
+  M -->|no| O{less than 3 h<br/>to deadline?}
+  O -->|yes| P[Escalated: notify staff]
+  O -->|no| Q{candidates left?}
+  P --> Q
+  Q -->|yes| G
+  Q -->|no| R[Widen area one step<br/>or notify staff]
+  R --> G

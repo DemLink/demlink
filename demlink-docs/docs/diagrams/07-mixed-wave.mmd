@@ -1,0 +1,14 @@
+flowchart TD
+  A[Ranked eligible candidates<br/>not yet contacted] --> B[effective_missing =<br/>target - confirmed - pending expected]
+  B --> C{effective_missing <= 0?}
+  C -->|yes| Z([No wave now: wait])
+  C -->|no| D[Split candidates]
+  D --> E[Exploit pool:<br/>top by show-up score]
+  D --> F[Explore pool:<br/>low-history donors]
+  E --> G[Take exploit donors until<br/>score sum covers share]
+  F --> H[Take explore donors<br/>exploration_share of wave]
+  G --> I[Merge, dedupe,<br/>clip 5 to 40]
+  H --> I
+  I --> J[Record wave_slot_kind<br/>exploit or explore on Contact]
+  J --> K[Send wave]
+  K --> L[Outcomes later train model<br/>on both kinds]

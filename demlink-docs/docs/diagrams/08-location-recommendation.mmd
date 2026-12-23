@@ -1,0 +1,18 @@
+flowchart TD
+  A[Weekly job or staff request] --> B[Forecast: blood types<br/>likely short next weeks]
+  B --> C[For each area:<br/>eligible opted-in donors of type]
+  C --> D[Rule-based score R<br/>normalized weighted factors]
+  C --> E[Campaign model M2<br/>predicted donations]
+  C --> F[Approved method M1<br/>sum of show-up scores]
+  D --> G{M2 model available<br/>and validated?}
+  E --> G
+  F --> E
+  G -->|yes| H[Rank areas by M2]
+  G -->|no| I[Rank areas by R]
+  H --> J[Pick best day and time<br/>from past turnout]
+  I --> J
+  J --> K[Top 3 recommendations<br/>with explanation]
+  K --> L{Staff accept?}
+  L -->|accept| M[Campaign held,<br/>actual donations recorded]
+  L -->|reject| N[Status rejected]
+  M --> O[Learning job compares<br/>expected vs actual]

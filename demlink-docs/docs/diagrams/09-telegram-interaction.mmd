@@ -1,0 +1,36 @@
+sequenceDiagram
+  participant T as Telegram
+  participant W as Webhook / polling runner
+  participant RT as bot/router.py
+  participant IDS as ProcessedUpdates
+  participant REG as registration
+  participant RSP as responses
+  participant INT as interpretation
+  participant L as LLM
+  participant DB as Repositories
+  T->>W: update JSON
+  W->>W: verify secret header (webhook mode)
+  W->>RT: handle_update(update)
+  RT->>IDS: seen(update_id)?
+  alt duplicate
+    RT-->>W: ignore, 200
+  else new
+    alt callback_query (button)
+      RT->>T: answerCallbackQuery
+      RT->>RSP: handle_button(chat_id, data)
+      RSP->>DB: validate contact + request state, save answer
+    else /stop or /start
+      RT->>REG: opt_out / start
+    else registering
+      RT->>REG: handle step
+    else free text
+      RT->>RSP: handle_typed(chat_id, text)
+      RSP->>INT: interpret(text, context)
+      INT->>L: structured JSON request
+      L-->>INT: JSON
+      INT->>INT: validate schema, enums, confidence
+      INT-->>RSP: Interpretation or unclear
+      RSP->>DB: save intent, flag for staff if unclear
+    end
+    RT->>IDS: mark(update_id)
+  end

@@ -1,0 +1,107 @@
+erDiagram
+  DONOR ||--o{ CONTACT : "is contacted in"
+  BLOOD_REQUEST ||--o{ CONTACT : "contacts"
+  CONTACT ||--o| BOOKING : "may produce"
+  DONOR ||--o{ BOOKING : "has"
+  BLOOD_REQUEST ||--o{ BOOKING : "has"
+  BLOOD_REQUEST ||--o{ AGENT_DECISION : "logs"
+  CAMPAIGN_RECOMMENDATION }o--|| AREA : "targets"
+  DONOR }o--|| AREA : "lives in"
+  DEMAND_FORECAST }o--|| CENTRE : "for"
+  BLOOD_REQUEST }o--|| CENTRE : "at"
+  DONOR {
+    string donor_id PK
+    int telegram_chat_id
+    bool opted_in
+    string consent_at
+    string full_name
+    string gender
+    string blood_type
+    string date_of_birth
+    string weight_band
+    string last_donation_band
+    string last_donation_date
+    string area_id FK
+    string phone
+    string language
+    string registration_state
+    string last_contacted_at
+  }
+  BLOOD_REQUEST {
+    string request_id PK
+    string requester
+    string centre_id FK
+    string blood_type
+    int units_needed
+    string urgency
+    float buffer_factor
+    int confirm_target
+    string deadline
+    string status
+    int current_wave
+    int units_donated
+    int version
+  }
+  CONTACT {
+    string request_id PK
+    string donor_id PK
+    int wave_number
+    string wave_slot_kind
+    string sent_at
+    string delivery_status
+    string answer_source
+    string reply_text
+    string intent
+    string chosen_slot
+    string role
+    float show_up_score
+  }
+  BOOKING {
+    string booking_id PK
+    string donor_id FK
+    string request_id FK
+    string slot_time
+    string status
+  }
+  AGENT_DECISION {
+    string request_id PK
+    string decided_at PK
+    string step
+    string action
+    string reason
+    string explanation
+  }
+  CAMPAIGN_RECOMMENDATION {
+    string rec_id PK
+    string blood_type
+    string area_id FK
+    string suggested_date
+    string suggested_time
+    string location
+    int donors_registered
+    float expected_donors
+    float rule_score
+    string method
+    string reason
+    string status
+    int actual_donations
+  }
+  DEMAND_FORECAST {
+    string blood_type PK
+    string week PK
+    string centre_id
+    float predicted_units
+    int actual_units
+    string model_version
+  }
+  AREA {
+    string area_id PK
+    string name
+    float x_km
+    float y_km
+  }
+  CENTRE {
+    string centre_id PK
+    string name
+    string area_id
+  }

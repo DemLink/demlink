@@ -1,0 +1,25 @@
+flowchart TD
+  W[wake_up request_id, step, token] --> L[Load request with version]
+  L --> T{terminal status?<br/>Booked, Completed, Cancelled}
+  T -->|yes, step not reconfirm/promote| Q([Exit, log no-op])
+  T -->|no| S{step}
+  S -->|reconfirm| RC[tool request_reconfirmation] --> Q2([Exit])
+  S -->|promote| PR[tool promote_standby] --> CHK
+  S -->|check| CHK[tool get_replies:<br/>confirmed, pending]
+  CHK --> G{confirmed >= target?}
+  G -->|yes| AR[tool assign_roles] --> BK[status Booked] --> SR[tool schedule_check reconfirm] --> Q3([Exit])
+  G -->|no| DL{deadline near?}
+  DL -->|yes| ES[status Escalated<br/>tool notify_staff]
+  DL -->|no| FC
+  ES --> FC[tool find_potential_donors]
+  FC --> EM{candidates?}
+  EM -->|none| WD[widen area or notify staff]
+  EM -->|some| RK[tool rank_donors]
+  WD --> RK
+  RK --> WV[build wave]
+  WV --> AP{approval needed?<br/>first urgent wave}
+  AP -->|yes and not approved| PEND[save proposed wave,<br/>AwaitingApproval] --> Q4([Exit])
+  AP -->|no or approved| SW[tool send_wave]
+  SW --> EX[tool explain + notify_staff]
+  EX --> NX[tool schedule_check next]
+  NX --> Q5([Exit])

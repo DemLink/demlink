@@ -1,0 +1,25 @@
+flowchart LR
+  TG[Telegram servers] -->|HTTPS webhook + secret header| LBOT[Lambda: BotWebhookFunction<br/>Function URL]
+  BR[Browser] --> CF[CloudFront] --> S3D[(S3: dashboard files)]
+  BR -->|sign in| COG[Cognito user pool]
+  BR -->|HTTPS + ID token| LAPI[Lambda: StaffApiFunction<br/>Function URL]
+  LAPI -->|async invoke| LAG[Lambda: AgentFunction]
+  EBS[EventBridge Scheduler<br/>one-time at schedules] --> LAG
+  LAG -->|CreateSchedule| EBS
+  EBW[EventBridge Scheduler<br/>weekly cron] --> LLJ[Lambda: LearningJobFunction<br/>container image]
+  LBOT --> DDB[(DynamoDB tables)]
+  LAPI --> DDB
+  LAG --> DDB
+  LLJ --> DDB
+  LAG --> S3M[(S3: model bucket)]
+  LLJ --> S3M
+  LBOT --> BED[Amazon Bedrock<br/>Converse API]
+  LAG --> BED
+  LBOT --> SSM[SSM Parameter Store]
+  LAG --> SSM
+  LAG -->|sendMessage| TGAPI[Telegram Bot API]
+  LBOT -->|sendMessage| TGAPI
+  CW[CloudWatch Logs] -.- LBOT
+  CW -.- LAPI
+  CW -.- LAG
+  CW -.- LLJ

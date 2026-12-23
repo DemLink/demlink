@@ -1,0 +1,17 @@
+stateDiagram-v2
+  [*] --> Created
+  Created --> AwaitingApproval: urgent
+  Created --> Recruiting: normal
+  AwaitingApproval --> Recruiting: staff approves wave 1
+  AwaitingApproval --> Cancelled: staff cancels
+  Recruiting --> Escalated: deadline near and short
+  Escalated --> Recruiting: new confirmations, time remains
+  Recruiting --> Booked: confirmed >= target
+  Escalated --> Booked: confirmed >= target
+  Booked --> Recruiting: cancellations and no standby left
+  Booked --> Completed: outcomes recorded
+  Recruiting --> Cancelled: staff cancels
+  Escalated --> Cancelled: staff cancels
+  Booked --> Cancelled: staff cancels
+  Completed --> [*]
+  Cancelled --> [*]

@@ -1,0 +1,13 @@
+flowchart LR
+  A[Agent contacts<br/>ranked donors] --> B[Donors reply,<br/>come or not]
+  B --> C[Staff record outcomes]
+  C --> D[Weekly learning job]
+  D --> E[Show-up model v+1<br/>if not worse]
+  D --> F[Learned buffer]
+  D --> G[Demand forecast]
+  D --> H[Campaign model v+1]
+  E --> A
+  F --> A
+  G --> I[Location recommendations]
+  H --> I
+  I --> J[Campaign results] --> D

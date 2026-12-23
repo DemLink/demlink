@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor S as Staff
+  participant D as Dashboard
+  participant A as Staff API
+  participant AG as Agent
+  participant R as Rules + ranking
+  participant M as Messenger (Telegram)
+  actor DN as Donor
+  participant W as Bot webhook
+  participant SC as Scheduler
+  S->>D: Create request (O-, 4 units, urgent)
+  D->>A: POST /requests
+  A->>A: confirm_target = ceil(4 x 2.0) = 8
+  A-->>D: status AwaitingApproval
+  S->>D: Approve first wave
+  D->>A: POST /requests/{id}/approve
+  A->>AG: wake_up(request_id, step=check)
+  AG->>R: find potential donors, rank
+  AG->>M: send wave 1 (Yes / No buttons)
+  AG->>SC: schedule check in 30 min
+  M->>DN: request message
+  DN->>W: taps Yes, picks slot
+  W->>W: save Contact (intent yes, slot)
+  SC->>AG: wake_up(step=check)
+  AG->>AG: confirmed >= target? assign roles, Booked
+  AG->>SC: schedule reconfirm (evening before)
+  SC->>AG: wake_up(step=reconfirm)
+  AG->>M: reconfirmation messages
+  S->>D: Record outcomes
+  D->>A: POST /bookings/{id}/outcome
