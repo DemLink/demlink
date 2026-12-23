@@ -1,0 +1,16 @@
+areas:
+  - id: bole
+    name: "Bole"
+    x_km: 0.0
+    y_km: 0.0
+    adjacent: [yeka]
+  - id: yeka
+    name: "Yeka"
+    x_km: 3.0
+    y_km: 4.0
+    adjacent: [bole, far]
+  - id: far
+    name: "Far Area"
+    x_km: 12.0
+    y_km: 0.0
+    adjacent: [yeka]

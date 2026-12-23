@@ -1,0 +1,5 @@
+centres:
+  - id: bole_centre
+    name: "Bole Test Centre"
+    area_id: bole
+    slots: ["08:00", "10:00", "14:00"]

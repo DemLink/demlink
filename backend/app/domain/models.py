@@ -76,6 +76,7 @@ class BloodRequest(BaseModel):
     status: RequestStatus = RequestStatus.CREATED
     current_wave: int = Field(default=0, ge=0)
     search_radius_level: int = Field(default=0, ge=0)
+    cooldown_override: bool = False  # OQ-17: disabled by default; staff opt-in per request
     proposed_wave: list[dict[str, Any]] | None = None
     units_donated: int = Field(default=0, ge=0)
     approved_by: str | None = None
