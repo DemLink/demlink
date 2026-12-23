@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Environment & secrets
+.env
+*.local.env
+
+# Local runtime artifacts
+backend/var/
+var/
+*.db
+*.sqlite
+*.sqlite3
+
+# Dashboard (added in S13)
+dashboard/node_modules/
+dashboard/dist/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

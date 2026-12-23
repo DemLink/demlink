@@ -1,0 +1,25 @@
+# PLACEHOLDER DATA ONLY — NOT REAL OPERATIONAL DATA.
+# Team must confirm Addis Ababa sub-cities, coordinates (km grid), and adjacency (OQ-08).
+
+_placeholder: true
+areas:
+  - id: bole
+    name: "Bole (placeholder)"
+    x_km: 0.0
+    y_km: 0.0
+    adjacent: [yeka, kirkos]
+  - id: yeka
+    name: "Yeka (placeholder)"
+    x_km: 2.5
+    y_km: 4.0
+    adjacent: [bole, arada]
+  - id: kirkos
+    name: "Kirkos (placeholder)"
+    x_km: -3.0
+    y_km: 1.0
+    adjacent: [bole, arada]
+  - id: arada
+    name: "Arada (placeholder)"
+    x_km: -2.0
+    y_km: 5.0
+    adjacent: [yeka, kirkos]

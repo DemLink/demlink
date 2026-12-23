@@ -1,0 +1,9 @@
+# PLACEHOLDER DATA ONLY — NOT REAL OPERATIONAL DATA.
+# Team must confirm real donation centres and time slots (OQ-11).
+
+_placeholder: true
+centres:
+  - id: bole_centre
+    name: "Bole Centre (placeholder)"
+    area_id: bole
+    slots: ["08:00", "10:00", "14:00"]

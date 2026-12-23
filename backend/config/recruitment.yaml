@@ -1,0 +1,39 @@
+# Recruitment policy and timing configuration.
+# Approved values come from docs/01-overview-and-requirements.md and docs/06-ai-ml.md.
+# Proposed values are configurable defaults pending team confirmation.
+
+min_wave_size: 5                         # [APPROVED]
+max_wave_size: 40                        # [APPROVED]
+buffer_factor:                           # [APPROVED]
+  normal: 1.5
+  urgent: 2.0
+wait_minutes:                            # [APPROVED]
+  urgent: 30
+  normal: 120
+escalate_before_minutes: 180             # [APPROVED]
+
+# Eligibility thresholds [APPROVED]
+min_age: 18
+max_age: 65
+min_donation_interval_days: 90
+contact_cooldown_days: 7
+
+# Pending reply handling [PROPOSED] (DI-03)
+response_window_minutes:
+  urgent: 60
+  normal: 240
+subtract_pending: true
+
+# Mixed recruitment waves [PROPOSED] (ADR-020 / OQ-07)
+exploration_share: 0.20
+exploration_share_urgent: 0.10
+explore_max_past_contacts: 2
+
+# Demo acceleration (applied only when DEMO_MODE=true and CLOCK=system on AWS)
+demo_time_factor: 60
+
+# Search radius expansion steps in km [PROPOSED] (OQ-09); level 3 = whole city
+radius_km_by_level: [5, 10, 20, 1000]
+
+# LLM interpretation threshold [PROPOSED]
+min_interpretation_confidence: 0.6
