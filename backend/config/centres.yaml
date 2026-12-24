@@ -1,9 +1,11 @@
-# PLACEHOLDER DATA ONLY — NOT REAL OPERATIONAL DATA.
-# Team must confirm real donation centres and time slots (OQ-11).
+# PROVISIONAL DEMO DATA ONLY — NOT FINAL OPERATIONAL DATA.
+# OQ-11 decision: retain bole_centre and three configurable demo time slots
+# (08:00-10:00, 10:00-12:00, 13:00-15:00, Addis Ababa local time).
+# Final centre and slot details will be decided in S06/S08.
 
 _placeholder: true
 centres:
   - id: bole_centre
-    name: "Bole Centre (placeholder)"
+    name: "Bole Centre (demo)"
     area_id: bole
-    slots: ["08:00", "10:00", "14:00"]
+    slots: ["08:00-10:00", "10:00-12:00", "13:00-15:00"]

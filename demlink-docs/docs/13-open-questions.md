@@ -18,7 +18,7 @@ Each item gives a recommendation. Nothing here is decided until the team writes 
 | OQ-08 | List of areas (sub-cities), their approximate coordinates and adjacency | Distance feature, widening, registration buttons, simulator | - | Use Addis Ababa's sub-cities with approximate centre points on a km grid | S03 | |
 | OQ-09 | What is "widen the area one step"? | Agent | Adjacent areas ring by ring / distance radius steps (5, 10, 20 km) | Distance radius steps from the centre: level 0 = 5 km, 1 = 10 km, 2 = 20 km, 3 = whole city | S07, S11 | |
 | OQ-10 | Reconfirmation: when is "the evening before", how long is the window, and what happens on no answer? | Agent, booking | - | 18:00 the day before (or 2 h after booking if the deadline is within 12 h); window 3 h; no answer → keep booking and flag for staff | S08, S11 | |
-| OQ-11 | Which centres and donation time slots? | Slot buttons, centres config | - | One centre and three slots for the demo | S06, S08 | |
+| OQ-11 | Which centres and donation time slots? | Slot buttons, centres config | - | One centre and three slots for the demo | S06, S08 | Decided (provisional): retain `bole_centre` and three configurable demo time slots (`08:00–10:00`, `10:00–12:00`, `13:00–15:00`, Addis Ababa local time). Final centre and slot details to be decided in S06/S08. |
 | OQ-12 | Campaign days, time slots and venue names | Location recommendation | - | Morning 09:00 and afternoon 14:00; weekends allowed; venue typed by staff on accept | S12 | |
 | OQ-13 | Which AWS Region and Bedrock model? | AWS stages | - | A Region where a small text model is offered in Bedrock (cross-Region inference is not available on the Free plan) | S17, S19 | |
 | OQ-14 | Final consent text and Amharic message texts; keyword lists for the fallback | Bot, interpretation | - | English first; a fluent team member writes and reviews Amharic; the mentor reviews the consent text | S05, S09 | |
@@ -29,7 +29,7 @@ Each item gives a recommendation. Nothing here is decided until the team writes 
 | OQ-19 | When does a request become Completed? | Request states | All primary outcomes recorded / staff closes manually / deadline + 24 h | All primary outcomes recorded, or staff closes manually | S08 | |
 | OQ-20 | Quiet hours for messages (for example 22:00 to 07:00)? | Agent | None / quiet hours except urgent | Quiet hours for normal requests only | S11 | |
 | OQ-21 | On registration review "Edit": restart from name (guide) or choose the field to edit? | Registration | - | Keep the guide's behaviour for the MVP | S05 | |
-| OQ-22 | Blood type shares in the simulator (guide's rough shares) | Simulator | - | Replace with a cited Ethiopian distribution if one is found | S04 | |
+| OQ-22 | Blood type shares in the simulator (guide's rough shares) | Simulator | - | Replace with a cited Ethiopian distribution if one is found | S04 | Decided: use documented shares (`O+ 39%, A+ 28%, B+ 20%, AB+ 5%, O- 3%, A- 2%, B- 2%, AB- 1%`) as synthetic assumptions, not verified Ethiopian statistics. Keep configurable in `simulator/config.yaml`. |
 | OQ-23 | A "delete my data" bot command? | Privacy | - | Add for any real pilot; optional for the demo | - | |
 
 ## 2. Design issues found in the PDF guide
