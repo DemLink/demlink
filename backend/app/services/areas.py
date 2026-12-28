@@ -2,15 +2,16 @@
 
 import math
 from dataclasses import dataclass
+from datetime import time
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from app.domain.errors import ConfigError
+from app.recruitment_config import load_recruitment_config
 
 DEFAULT_CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
-DEFAULT_RADIUS_STEPS_KM: list[float] = [5.0, 10.0, 20.0, 1000.0]
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,15 @@ class CentreInfo:
     area_id: str
     slots: tuple[str, ...]
 
+    @property
+    def slot_times(self) -> list[tuple[time, time]]:
+        """Start and end of each slot. Accepts ``08:00-10:00`` or only ``08:00``."""
+        ranges = [slot.replace("\u2013", "-").split("-") for slot in self.slots]
+        return [
+            (time.fromisoformat(parts[0].strip()), time.fromisoformat(parts[-1].strip()))
+            for parts in ranges
+        ]
+
 
 class AreaMap:
     """In-memory lookup for areas, centres, distances, and radius levels."""
@@ -41,13 +51,11 @@ class AreaMap:
         self,
         areas: dict[str, AreaInfo],
         centres: dict[str, CentreInfo],
-        radius_steps_km: list[float] | None = None,
+        radius_steps_km: list[float],
     ) -> None:
         self.areas = areas
         self.centres = centres
-        self.radius_steps_km = (
-            list(radius_steps_km) if radius_steps_km else list(DEFAULT_RADIUS_STEPS_KM)
-        )
+        self.radius_steps_km = list(radius_steps_km)
 
     def distance_km(self, area_a: str, area_b: str) -> float:
         """Euclidean distance in km between two known areas."""
@@ -64,11 +72,7 @@ class AreaMap:
         if centre_id not in self.centres:
             raise KeyError(f"Unknown centre_id: {centre_id!r}")
         origin = self.centres[centre_id].area_id
-        return {
-            area_id
-            for area_id in self.areas
-            if self.distance_km(origin, area_id) <= radius_km
-        }
+        return {area for area in self.areas if self.distance_km(origin, area) <= radius_km}
 
     def radius_for_level(self, level: int) -> float:
         """Map ``search_radius_level`` to km (clamped to the widest configured step)."""
@@ -121,11 +125,15 @@ def load_area_map(
         for item in centres_data["centres"]
     }
 
-    radius_steps = DEFAULT_RADIUS_STEPS_KM
-    rec_file = recruitment_path or DEFAULT_CONFIG_DIR / "recruitment.yaml"
-    if rec_file.exists():
-        rec_data = _load_yaml(rec_file)
-        if "radius_km_by_level" in rec_data:
-            radius_steps = [float(x) for x in rec_data["radius_km_by_level"]]
+    for centre in centres.values():
+        if centre.area_id not in areas:
+            raise ConfigError(f"Centre {centre.id!r} is in unknown area {centre.area_id!r}")
+        try:
+            slots_valid = all(start <= end for start, end in centre.slot_times)
+        except ValueError:
+            slots_valid = False
+        if not slots_valid or not centre.slots:
+            raise ConfigError(f"Centre {centre.id!r} needs slots like '08:00-10:00'")
 
-    return AreaMap(areas=areas, centres=centres, radius_steps_km=radius_steps)
+    recruitment = load_recruitment_config(recruitment_path)
+    return AreaMap(areas=areas, centres=centres, radius_steps_km=recruitment.radius_km_by_level)

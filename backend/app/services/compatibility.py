@@ -1,39 +1,30 @@
-"""Blood-type compatibility policy (OQ-06).
+"""Which donor blood types may serve a request (OQ-06).
 
-Supports both ``red_cell_compatible`` (approved default per OQ-06) and
-``exact`` matching. Donors with blood type ``unknown`` are never accepted.
+Only exact matching is approved. Allowing red-cell-compatible types is a
+clinical decision for the blood bank, so that policy stays unavailable until
+the bank approves it.
 """
 
 from app.domain.enums import BloodType
 from app.domain.errors import ConfigError
 
-# Standard ABO/Rh red-cell donor compatibility per recipient blood type.
-_RED_CELL_COMPATIBLE: dict[str, list[str]] = {
-    BloodType.O_NEG.value: ["O-"],
-    BloodType.O_POS.value: ["O-", "O+"],
-    BloodType.A_NEG.value: ["O-", "A-"],
-    BloodType.A_POS.value: ["O-", "O+", "A-", "A+"],
-    BloodType.B_NEG.value: ["O-", "B-"],
-    BloodType.B_POS.value: ["O-", "B+", "O+", "B-"],
-    BloodType.AB_NEG.value: ["O-", "A-", "B-", "AB-"],
-    BloodType.AB_POS.value: ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],
-}
+EXACT_POLICY = "exact"
+RED_CELL_POLICY = "red_cell_compatible"
 
 
 def accepted_donor_types(
-    request_blood_type: str | BloodType,
-    policy: str = "red_cell_compatible",
+    request_blood_type: str | BloodType, policy: str = EXACT_POLICY
 ) -> list[str]:
-    """Return donor blood types eligible to serve ``request_blood_type``.
+    """Return the donor blood types that may serve ``request_blood_type``."""
+    try:
+        blood_type = BloodType(request_blood_type)
+    except ValueError:
+        raise ConfigError(f"Unknown request blood type: {request_blood_type!r}") from None
+    if blood_type == BloodType.UNKNOWN:
+        raise ConfigError("A request cannot be made for blood type 'unknown'")
 
-    Raises ``ConfigError`` for an unknown policy or invalid request blood type.
-    """
-    bt = request_blood_type.value if isinstance(request_blood_type, BloodType) else request_blood_type
-    if bt not in _RED_CELL_COMPATIBLE:
-        raise ConfigError(f"Unsupported request blood type for compatibility: {bt!r}")
-
-    if policy == "red_cell_compatible":
-        return list(_RED_CELL_COMPATIBLE[bt])
-    if policy == "exact":
-        return [bt]
+    if policy == EXACT_POLICY:
+        return [blood_type.value]
+    if policy == RED_CELL_POLICY:
+        raise NotImplementedError("Red-cell-compatible matching needs blood bank approval (OQ-06)")
     raise ConfigError(f"Unknown compatibility policy: {policy!r}")

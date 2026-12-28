@@ -1,0 +1,7 @@
+# Only what the learning image copies. Never .env or local data.
+*
+!requirements.txt
+!app
+!config
+!learning
+**/__pycache__

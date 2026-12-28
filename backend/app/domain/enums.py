@@ -133,3 +133,11 @@ class AgentStep(str, Enum):
     RECONFIRM = "reconfirm"
     RECONFIRM_TIMEOUT = "reconfirm_timeout"
     PROMOTE = "promote"
+
+
+# Groups used by several services.
+TERMINAL_REQUEST_STATUSES = frozenset({RequestStatus.COMPLETED, RequestStatus.CANCELLED})
+ACTIVE_BOOKING_STATUSES = frozenset({BookingStatus.BOOKED, BookingStatus.RECONFIRMED})
+FINAL_BOOKING_STATUSES = frozenset(
+    {BookingStatus.DONATED, BookingStatus.DEFERRED, BookingStatus.NO_SHOW}
+)
