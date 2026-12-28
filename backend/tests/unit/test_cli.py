@@ -19,7 +19,7 @@ def test_cli_help_lists_all_commands() -> None:
 
 
 def test_cli_stub_returns_exit_code_2(capsys) -> None:
-    exit_code = main(["seed"])
+    exit_code = main(["fake-donor"])
     captured = capsys.readouterr()
     assert exit_code == 2
-    assert "not implemented yet (S04)" in captured.out
+    assert "not implemented yet (S05)" in captured.out

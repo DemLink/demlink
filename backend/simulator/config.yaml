@@ -1,0 +1,43 @@
+# Synthetic simulator configuration for DemLink (S04).
+# OQ-22: Blood-type shares below are synthetic assumptions, NOT verified Ethiopian statistics.
+
+donors_default: 500
+requests_default: 200
+seed_default: 42
+
+blood_type_shares:
+  "O+": 0.39
+  "A+": 0.28
+  "B+": 0.20
+  "AB+": 0.05
+  "O-": 0.03
+  "A-": 0.02
+  "B-": 0.02
+  "AB-": 0.01
+
+age_min: 18
+age_max: 60
+
+past_donations_choices: [0, 0, 1, 2, 3, 5]
+
+# Latent donor traits (never exposed as ML features)
+reliability_beta_alpha: 4.0
+reliability_beta_beta: 3.0
+morning_preference_prob: 0.5
+
+# Show-up probability model parameters
+distance_scale_km: 15.0
+distance_weight: 0.35
+morning_match_bonus: 0.10
+morning_mismatch_penalty: -0.08
+urgency_bonus: 0.12
+experience_bonus_per_donation: 0.03
+experience_bonus_cap: 0.15
+max_showup_prob: 0.95
+min_showup_prob: 0.0
+
+# Outcome parameters
+deferral_prob: 0.20
+response_window_hours: 6
+contact_probability_per_donor: 0.08
+max_contacts_per_request: 12
