@@ -6,6 +6,7 @@ No model or LLM output can override an eligibility failure.
 
 import logging
 import math
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,14 +14,16 @@ from typing import Any
 import yaml
 
 from app.domain.enums import (
+    ACTIVE_BOOKING_STATUSES,
     BloodType,
-    BookingStatus,
     LastDonationBand,
     RegistrationState,
     WeightBand,
 )
 from app.domain.errors import ConfigError
 from app.domain.models import BloodRequest, Donor
+from app.localtime import local_date
+from app.ports.repositories import Repositories
 from app.services.areas import AreaMap, load_area_map
 from app.services.compatibility import accepted_donor_types
 
@@ -34,7 +37,6 @@ _REQUIRED_RULE_KEYS = (
     "contact_cooldown_days",
     "buffer_factor",
 )
-_ACTIVE_BOOKING_STATUSES = {BookingStatus.BOOKED, BookingStatus.RECONFIRMED}
 
 
 def load_rules_config(path: Path | None = None) -> dict[str, Any]:
@@ -83,6 +85,84 @@ def buffer_factor_for(
     return float(factors[urgency])
 
 
+def _allowed_types(req: BloodRequest) -> set[str]:
+    """Types set on the request, or the default policy when none are set."""
+    if req.accepted_donor_types:
+        return {blood_type.value for blood_type in req.accepted_donor_types}
+    return set(accepted_donor_types(req.blood_type))
+
+
+def _self_reported_interval_ok(donor: Donor, now: datetime, min_interval_days: int) -> bool:
+    """Check the donor's own answer about their last donation.
+
+    Missing information fails: a donor whose last donation is unclear must not
+    be invited until the answer is known.
+    """
+    if donor.last_donation_band is None:
+        return False
+    if donor.last_donation_band != LastDonationBand.UNDER_3_MONTHS:
+        return True
+    if donor.last_donation_band_at is None:
+        return False
+    return now >= donor.last_donation_band_at + timedelta(days=min_interval_days)
+
+
+def _donor_problem(
+    donor: Donor, allowed_types: set[str], now: datetime, cfg: dict[str, Any]
+) -> str | None:
+    """Rules 1 to 8, which depend only on the donor. ``None`` means no problem."""
+    today = local_date(now)
+
+    # 1. Registration complete (missing date_of_birth is treated as incomplete).
+    if donor.registration_state != RegistrationState.DONE:
+        return "not_registered"
+    if donor.date_of_birth is None:
+        logger.error("Donor %s is registered without a date of birth", donor.donor_id)
+        return "not_registered"
+
+    # 2. Active consent.
+    if not donor.opted_in:
+        return "not_opted_in"
+
+    # 3. Reachable via Telegram.
+    if not donor.reachable:
+        return "unreachable"
+
+    # 4. Accepted blood type ('unknown' never passes).
+    if (
+        donor.blood_type is None
+        or donor.blood_type == BloodType.UNKNOWN
+        or donor.blood_type.value not in allowed_types
+    ):
+        return "blood_type"
+
+    # 5. Age bounds (inclusive).
+    donor_age = age_on(donor.date_of_birth, today)
+    if donor_age < cfg["min_age_years"] or donor_age > cfg["max_age_years"]:
+        return "age"
+
+    # 6. Weight band (OQ-05: 45_or_more means >= 45 kg).
+    if donor.weight_band != WeightBand.AT_LEAST_45:
+        return "weight"
+
+    # 7. Recorded donation interval.
+    min_interval = int(cfg["min_interval_days"])
+    if donor.last_donation_date is not None:
+        if (today - donor.last_donation_date).days < min_interval:
+            return "interval"
+    # 8. Self-reported donation band, which ages over time (DI-07).
+    elif not _self_reported_interval_ok(donor, now, min_interval):
+        return "interval_self_reported"
+    return None
+
+
+def can_donate(
+    donor: Donor, blood_types: set[str], now: datetime, rules_cfg: dict[str, Any]
+) -> bool:
+    """True when the donor passes every rule that does not depend on a request."""
+    return _donor_problem(donor, blood_types, now, rules_cfg) is None
+
+
 def is_potential_donor(
     donor: Donor,
     req: BloodRequest,
@@ -98,54 +178,9 @@ def is_potential_donor(
     for the first failing rule.
     """
     cfg = rules_cfg or load_rules_config()
-    today = now.date()
-
-    # 1. Registration complete (missing date_of_birth is treated as incomplete).
-    if donor.registration_state != RegistrationState.DONE or donor.date_of_birth is None:
-        return False, "not_registered"
-
-    # 2. Active consent.
-    if not donor.opted_in:
-        return False, "not_opted_in"
-
-    # 3. Reachable via Telegram.
-    if not donor.reachable:
-        return False, "unreachable"
-
-    # 4. Compatible blood type ('unknown' never passes).
-    allowed_types = (
-        {bt.value for bt in req.accepted_donor_types}
-        if req.accepted_donor_types
-        else set(accepted_donor_types(req.blood_type))
-    )
-    if (
-        donor.blood_type is None
-        or donor.blood_type == BloodType.UNKNOWN
-        or donor.blood_type.value not in allowed_types
-    ):
-        return False, "blood_type"
-
-    # 5. Age bounds (inclusive).
-    donor_age = age_on(donor.date_of_birth, today)
-    if donor_age < cfg["min_age_years"] or donor_age > cfg["max_age_years"]:
-        return False, "age"
-
-    # 6. Weight band (OQ-05: 45_or_more means >= 45 kg).
-    if donor.weight_band != WeightBand.AT_LEAST_45:
-        return False, "weight"
-
-    # 7. Recorded donation interval.
-    min_interval = int(cfg["min_interval_days"])
-    if donor.last_donation_date is not None:
-        if (today - donor.last_donation_date).days < min_interval:
-            return False, "interval"
-    # 8. Self-reported donation band ages over time (DI-07).
-    elif (
-        donor.last_donation_band == LastDonationBand.UNDER_3_MONTHS
-        and donor.last_donation_band_at is not None
-        and now < donor.last_donation_band_at + timedelta(days=min_interval)
-    ):
-        return False, "interval_self_reported"
+    reason = _donor_problem(donor, _allowed_types(req), now, cfg)  # rules 1 to 8
+    if reason:
+        return False, reason
 
     # 9. Contact cooldown (OQ-17: disabled by default; staff override per request).
     if not req.cooldown_override and donor.last_contacted_at is not None:
@@ -161,57 +196,63 @@ def is_potential_donor(
     if donor.donor_id in active_booking_donor_ids:
         return False, "active_booking"
 
-    # 12. Within allowed search radius / area set.
+    # 12. Within the allowed search radius.
     if donor.area_id is None or donor.area_id not in allowed_area_ids:
-        if donor.area_id is not None:
-            logger.warning(
-                "Donor %s excluded for area %s on request %s",
-                donor.donor_id,
-                donor.area_id,
-                req.request_id,
-            )
         return False, "area"
 
     return True, "ok"
 
 
+@dataclass(frozen=True)
+class EligibilityContext:
+    """Stored facts the rules need about one request."""
+
+    contacted_for_request: set[str]
+    active_booking_donor_ids: set[str]
+    allowed_area_ids: set[str]
+
+    @classmethod
+    def build(cls, repos: Repositories, req: BloodRequest, areas: AreaMap) -> "EligibilityContext":
+        radius_km = areas.radius_for_level(req.search_radius_level)
+        return cls(
+            contacted_for_request={c.donor_id for c in repos.contacts.for_request(req.request_id)},
+            active_booking_donor_ids={
+                booking.donor_id
+                for booking in repos.bookings.all()
+                if booking.status in ACTIVE_BOOKING_STATUSES
+                and booking.request_id != req.request_id
+            },
+            allowed_area_ids=areas.areas_within(req.centre_id, radius_km),
+        )
+
+    def evaluate(
+        self, donor: Donor, req: BloodRequest, now: datetime, rules_cfg: dict[str, Any]
+    ) -> tuple[bool, str]:
+        """Apply ``is_potential_donor`` with these facts."""
+        return is_potential_donor(
+            donor=donor,
+            req=req,
+            now=now,
+            contacted_for_request=self.contacted_for_request,
+            active_booking_donor_ids=self.active_booking_donor_ids,
+            allowed_area_ids=self.allowed_area_ids,
+            rules_cfg=rules_cfg,
+        )
+
+
 def find_potential_donors(
-    repos: Any,
+    repos: Repositories,
     req: BloodRequest,
     now: datetime,
     area_map: AreaMap | None = None,
     rules_cfg: dict[str, Any] | None = None,
 ) -> list[Donor]:
-    """Return all opted-in donors passing every eligibility rule for ``req``."""
+    """Return every donor who passes all eligibility rules for ``req`` right now."""
     cfg = rules_cfg or load_rules_config()
     areas = area_map or load_area_map()
-    allowed_types = (
-        {bt.value for bt in req.accepted_donor_types}
-        if req.accepted_donor_types
-        else set(accepted_donor_types(req.blood_type))
-    )
-    radius_km = areas.radius_for_level(req.search_radius_level)
-    allowed_areas = areas.areas_within(req.centre_id, radius_km)
-
-    contacted = {c.donor_id for c in repos.contacts.for_request(req.request_id)}
-    active_bookings = {
-        b.donor_id
-        for b in repos.bookings.all()
-        if b.status in _ACTIVE_BOOKING_STATUSES and b.request_id != req.request_id
-    }
-    candidates = repos.donors.list_opted_in(allowed_types)
-
-    eligible: list[Donor] = []
-    for donor in candidates:
-        ok, _reason = is_potential_donor(
-            donor=donor,
-            req=req,
-            now=now,
-            contacted_for_request=contacted,
-            active_booking_donor_ids=active_bookings,
-            allowed_area_ids=allowed_areas,
-            rules_cfg=cfg,
-        )
-        if ok:
-            eligible.append(donor)
-    return eligible
+    checks = EligibilityContext.build(repos, req, areas)
+    return [
+        donor
+        for donor in repos.donors.list_opted_in(_allowed_types(req))
+        if checks.evaluate(donor, req, now, cfg)[0]
+    ]

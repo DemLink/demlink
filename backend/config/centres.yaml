@@ -1,9 +1,5 @@
-# PROVISIONAL DEMO DATA ONLY — NOT FINAL OPERATIONAL DATA.
-# OQ-11 decision: retain bole_centre and three configurable demo time slots
-# (08:00-10:00, 10:00-12:00, 13:00-15:00, Addis Ababa local time).
-# Final centre and slot details will be decided in S06/S08.
-
-_placeholder: true
+# Donation centres. PROVISIONAL DEMO DATA (OQ-11), not operational data.
+# Each slot is a local time range. The start time identifies the slot in button data.
 centres:
   - id: bole_centre
     name: "Bole Centre (demo)"

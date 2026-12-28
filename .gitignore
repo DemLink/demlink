@@ -27,3 +27,11 @@ dashboard/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local settings of the dashboard
+.env.local
+.env.*.local
+
+# Built for AWS
+build/
+.aws-sam/
