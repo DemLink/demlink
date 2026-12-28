@@ -1,5 +1,6 @@
 """Tests of the database commands, run as a user would run them."""
 
+import gc
 import hashlib
 import subprocess
 import sys
@@ -46,6 +47,7 @@ def test_init_twice_then_reset(db_path) -> None:
     assert main(["add-test-donor", "--chat-id", "77", "--blood-type", "O-"]) == 0
     assert main(["init-db"]) == 0
     assert [d.donor_id for d in _donors(db_path)] == ["tg-77"]
+    gc.collect()  # Windows cannot delete a file that is still open
     assert main(["reset-db", "--yes"]) == 0
     assert _donors(db_path) == []
 
@@ -78,6 +80,7 @@ def test_seed_is_reproducible_and_refuses_a_filled_database(db_path, capsys) -> 
     assert main([*seed, "--append"]) == 0
     assert len(_donors(db_path)) == 120
 
+    gc.collect()  # Windows cannot delete a file that is still open
     main(["reset-db", "--yes"])
     main(seed)
     assert hashlib.sha256(csv_file.read_bytes()).hexdigest() == first
