@@ -1,0 +1,95 @@
+{
+  "confirmed": 8,
+  "standby": 4,
+  "pending": 1,
+  "declined": 0,
+  "unclear": 2,
+  "yes_unassigned": 0,
+  "request_id": "r-demo7c21",
+  "status": "Booked",
+  "confirm_target": 8,
+  "units_needed": 4,
+  "units_donated": 0,
+  "current_wave": 1,
+  "deadline": "2026-12-26T13:00:00Z",
+  "waves": [
+    {
+      "wave_number": 1,
+      "sent_at": "2026-12-25T06:00:01Z",
+      "size": 15,
+      "exploit": 15,
+      "explore": 0,
+      "expected": 7.3
+    }
+  ],
+  "decisions": [
+    {
+      "request_id": "r-demo7c21",
+      "decided_at": "2026-12-25T06:00:00Z",
+      "step": "propose",
+      "action": "propose",
+      "facts": {
+        "blood_type": "O+",
+        "target": 8,
+        "size": 15,
+        "expected": 7.31
+      },
+      "reason": "first wave of 15 donors, expected 7.3",
+      "explanation": "Proposed 15 O+ donors for the first wave. Nothing is sent until staff approve."
+    },
+    {
+      "request_id": "r-demo7c21",
+      "decided_at": "2026-12-25T06:00:01Z",
+      "step": "check",
+      "action": "send_wave",
+      "facts": {
+        "blood_type": "O+",
+        "target": 8,
+        "wave_number": 1,
+        "sent": 15,
+        "failed": 0,
+        "skipped": 0,
+        "exploit": 15,
+        "explore": 0,
+        "expected": 7.31,
+        "missing": 8,
+        "effective_missing": 8.0,
+        "confirmed": 0,
+        "model_version": "showup-2026-12-24T23-04-38"
+      },
+      "reason": "missing=8.0, expected from wave=7.3",
+      "explanation": "Invited 15 O+ donors in wave 1 because 8 of 8 confirmations are still missing."
+    },
+    {
+      "request_id": "r-demo7c21",
+      "decided_at": "2026-12-25T06:30:01Z",
+      "step": "check",
+      "action": "wait",
+      "facts": {
+        "blood_type": "O+",
+        "target": 8,
+        "confirmed": 7,
+        "standby": 0,
+        "pending": 6
+      },
+      "reason": "6 open replies are expected to cover the missing confirmations",
+      "explanation": "Waiting for 6 open replies before inviting more donors."
+    },
+    {
+      "request_id": "r-demo7c21",
+      "decided_at": "2026-12-25T06:30:33.414008Z",
+      "step": "check",
+      "action": "book",
+      "facts": {
+        "blood_type": "O+",
+        "target": 8,
+        "confirmed": 8,
+        "standby": 0,
+        "pending": 5
+      },
+      "reason": "confirmed 8 of 8",
+      "explanation": "8 of 8 donors confirmed. The request is fully booked."
+    }
+  ],
+  "model_version": "showup-2026-12-24T23-04-38"
+}

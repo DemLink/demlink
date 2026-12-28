@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "request_id": "r-demo7c21",
+      "donor_id": "tg-900000000700",
+      "display_name": "Donor-0700 S.",
+      "reply_text": "maybe next week",
+      "interpretation": {
+        "intent": "unclear",
+        "preferred_time": null,
+        "time_qualifier": null,
+        "language": "unknown",
+        "confidence": 0.3,
+        "source": "llm"
+      },
+      "answered_at": "2026-12-25T06:18:36.263979Z"
+    },
+    {
+      "request_id": "r-demo7c21",
+      "donor_id": "tg-900000000950",
+      "display_name": "Donor-0950 S.",
+      "reply_text": "maybe next week",
+      "interpretation": {
+        "intent": "unclear",
+        "preferred_time": null,
+        "time_qualifier": null,
+        "language": "unknown",
+        "confidence": 0.3,
+        "source": "llm"
+      },
+      "answered_at": "2026-12-25T06:13:49.976653Z"
+    }
+  ]
+}
