@@ -38,6 +38,10 @@ When this package and the PDF guide disagree, this package wins for anything mar
 | - | [Implementation slices](docs/slices/README.md) | Detailed specification for each slice S01 to S20 |
 | - | [Architecture Decision Records](docs/adr/README.md) | Why each major decision was made |
 | 13 | [Open questions and design issues](docs/13-open-questions.md) | Everything that needs a team decision |
+| - | [Developer documents](developer/SYSTEM_OVERVIEW.md) | How the finished system works, how to run and test it, and its real state |
+| - | [Traceability](docs/traceability.md) | Which test proves which requirement |
+| - | [Local demo](docs/demo-local.md) | The demo on one laptop |
+| - | [Runbooks](docs/runbooks/) | Steps for AWS and Telegram that a person carries out |
 | 14 | [Implementation-readiness audit](docs/14-readiness-audit.md) | Gaps found when reviewing each slice as a coding agent |
 | - | [Diagrams](docs/diagrams/) | Editable Mermaid sources (`.mmd`) for every diagram |
 
@@ -87,6 +91,10 @@ demlink-docs/
     slices/                 S01 to S20 + README
     adr/                    ADR-001 to ADR-023 + README
     diagrams/               *.mmd Mermaid sources
+    manual-tests/           checklists for the dashboard
+    runbooks/               AWS and Telegram steps
+    traceability.md, demo-local.md
+  developer/                nine documents about the finished system
 ```
 
-Put this folder at the root of the code repository, so `AGENTS.md` sits at the repository root and `docs/` sits next to `backend/` and `dashboard/`.
+In this repository the package is in the folder `demlink-docs/`, next to `backend/` and `dashboard/`.

@@ -52,7 +52,7 @@ No new contracts. Learning job handler event: `{}` (scheduled) or `{"source": "a
 
 1. Dashboard served over HTTPS from CloudFront; sign-in works; deep links (refresh on `/requests/r-...`) work.
 2. A pull request runs tests and the dashboard build; a merge to main deploys automatically.
-3. The learning Lambda runs on demand and writes a report and (if promoted) a new model version.
+3. The learning Lambda runs on demand and writes a report and new model versions. The show-up model is put in use if promoted, the campaign model always.
 4. The weekly schedule exists with the Addis Ababa timezone.
 5. The demo stage works with its own bot and tables.
 6. Costs remain at zero beyond credits (Billing checked).

@@ -7,16 +7,16 @@ from app.domain.errors import ConfigError
 from app.services.compatibility import accepted_donor_types
 
 
-def test_red_cell_compatible_default() -> None:
-    assert accepted_donor_types(BloodType.O_NEG) == ["O-"]
-    assert set(accepted_donor_types("A-")) == {"O-", "A-"}
-    assert set(accepted_donor_types("O+")) == {"O-", "O+"}
-    assert len(accepted_donor_types("AB+")) == 8
+@pytest.mark.parametrize("blood_type", [b for b in BloodType if b != BloodType.UNKNOWN])
+def test_default_policy_is_exact_match(blood_type: BloodType) -> None:
+    """OQ-06: only the requested type is approved."""
+    assert accepted_donor_types(blood_type) == [blood_type.value]
+    assert accepted_donor_types(blood_type.value, policy="exact") == [blood_type.value]
 
 
-def test_exact_policy() -> None:
-    assert accepted_donor_types("A-", policy="exact") == ["A-"]
-    assert accepted_donor_types("AB+", policy="exact") == ["AB+"]
+def test_red_cell_policy_is_not_available_without_approval() -> None:
+    with pytest.raises(NotImplementedError, match="OQ-06"):
+        accepted_donor_types("A-", policy="red_cell_compatible")
 
 
 def test_rejects_unknown_blood_type_and_policy() -> None:

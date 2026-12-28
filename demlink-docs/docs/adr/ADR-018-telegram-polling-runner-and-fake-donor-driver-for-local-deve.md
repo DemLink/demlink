@@ -1,6 +1,6 @@
 # ADR-018: Telegram polling runner and fake donor driver for local development
 
-**Status**: Proposed
+**Status**: Accepted (approved by Sara, 25 December 2026)
 
 ## Context
 

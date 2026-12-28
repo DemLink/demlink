@@ -99,7 +99,7 @@ The PDF guide had a 14-day plan with a walking skeleton on day 7, deploying to A
 | 11 to 13 | S17, S18, S19, S20 |
 | 14 | Demo and report |
 
-If time runs short, cut in this order (from the guide, adapted): M2 campaign model (keep R and M1), automatic learning job on AWS (run locally instead), demand forecast, Amharic personalisation, exploration share (set to 0). Never cut: rules, buttons, agent loop, approval gate, model vs baseline comparison.
+If time runs short, cut in this order (from the guide, adapted): campaign recommendations (they need M2, because the rules no longer replace it), automatic learning job on AWS (run locally instead), demand forecast, Amharic personalisation, exploration share (set to 0). Never cut: rules, buttons, agent loop, approval gate, model vs baseline comparison.
 
 ## 5. Demo script (from the guide, kept) [APPROVED]
 
@@ -109,35 +109,35 @@ If time runs short, cut in this order (from the guide, adapted): M2 campaign mod
 4. (2 min) Team phones receive messages; Yes, slot picks; one typed reply classified as yes; one No. Progress updates live; the agent sends wave 2 (accelerated time).
 5. (1 min) Target reached; primary and standby; one primary cancels at reconfirmation; standby promoted.
 6. (1 min) Outcomes recorded; "Retrain now": new model version, AUC and model-vs-baseline chart.
-7. (1 min) Campaign recommendations with expected donors and reasons.
+7. (1 min) Campaign recommendations of the campaign model with expected donors and reasons; staff accept one and reject one; the rule score is for comparison.
 8. (1 min) Safety: rules first, staff decide medically, STOP anytime, simulated data, zero cost.
 
 ## 6. Slice status table
 
-Agents must not mark slices done; a human updates this table after accepting a slice.
+Agents must not mark slices done; a human fills in "Accepted by" after accepting a slice. What each status rests on is in [IMPLEMENTATION_STATUS](../developer/IMPLEMENTATION_STATUS.md).
 
 | Slice | Status | Accepted by | Date | Notes |
 | --- | --- | --- | --- | --- |
-| S01 | Not started | | | |
-| S02 | Not started | | | |
-| S03 | Not started | | | |
-| S04 | Not started | | | |
-| S05 | Not started | | | |
-| S06 | Not started | | | |
-| S07 | Not started | | | |
-| S08 | Not started | | | |
-| S09 | Not started | | | |
-| S10 | Not started | | | |
-| S11 | Not started | | | |
-| S12 | Not started | | | |
-| S13 | Not started | | | |
-| S14 | Not started | | | |
-| S15 | Not started | | | |
-| S16 | Not started | | | |
-| S17 | Not started | | | |
-| S18 | Not started | | | |
-| S19 | Not started | | | |
-| S20 | Not started | | | |
+| S01 | Built and tested locally | | |  |
+| S02 | Built and tested locally | | |  |
+| S03 | Built and tested locally | | |  |
+| S04 | Built and tested locally | | |  |
+| S05 | Built and tested locally | | |  |
+| S06 | Built and tested locally | | |  |
+| S07 | Built and tested locally | | |  |
+| S08 | Built and tested locally | | |  |
+| S09 | Built and tested locally | | |  |
+| S10 | Built and tested locally | | |  |
+| S11 | Built and tested locally | | |  |
+| S12 | Built and tested locally | | |  |
+| S13 | Built and tested locally | | |  |
+| S14 | Built and tested locally | | |  |
+| S15 | Built and tested locally | | |  |
+| S16 | Built and tested locally | | |  |
+| S17 | Built, offline tests pass | | | Code and template ready, not deployed |
+| S18 | Built, offline tests pass | | | Code and template ready, not deployed |
+| S19 | Built, offline tests pass | | | Code and template ready, not deployed |
+| S20 | Built, offline tests pass | | | Code and template ready, not deployed |
 
 ## 7. Decisions needed before starting
 

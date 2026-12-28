@@ -54,8 +54,8 @@ Rules for fixtures: simulated data only; dates relative to a fixed `FakeClock` t
 | Interpretation | Valid JSON; invalid JSON; extra keys; wrong enum; low confidence; LLM exception; keyword fallback both / neither |
 | Agent | Propose without sending; approval gate; wave → wait → book; escalation; widening; no candidates; deadline passed; duplicate wake-ups; reconfirm; promote standby; error back-off |
 | API | Each endpoint: success, 401, 403, 404, 409, validation |
-| Campaigns | Normalisation (including equal values → 0.5); weights sum; ranking; M2 fallback to R; explanation text |
-| Learning | Model replaced only if not worse; metrics saved; forecast formula |
+| Campaigns | Normalisation (including equal values → 0.5); weights sum; ranking; the newest M2 always ranks, also a weaker one; no model → 409 and no ranking by R; accept and reject; explanation text |
+| Learning | Show-up model replaced only if not worse; campaign model always replaced; metrics saved; forecast formula |
 
 ## 5. Evaluation metrics (approved list)
 
@@ -66,7 +66,7 @@ Rules for fixtures: simulated data only; dates relative to a fixed `FakeClock` t
 | Fill rate | Share of simulated requests reaching `units_needed` donations | Above 90% |
 | Messages per donation | Total messages ÷ donations | Lower than baseline |
 | Classifier accuracy | At least 40 labelled typed replies (English, Amharic Latin script, Amharic Ethiopic, mixed) | Above 85% |
-| Campaign accuracy | Expected vs actual donors in simulated campaigns (MAE); top-1 hit rate R vs M2 | Within about 20%; M2 ≥ R |
+| Campaign accuracy | Expected vs actual donors in simulated campaigns (MAE); top-1 hit rate R vs M2 | Within about 20%; M2 ≥ R. A goal, not a condition for using M2 |
 
 Additional [PROPOSED]: explore vs exploit donation rates (to show exploration cost), share of requests escalated.
 

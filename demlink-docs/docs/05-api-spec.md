@@ -174,14 +174,20 @@ Query: `week` (default current and next), `status`. Response:
   "rule_score": 0.78,
   "method": "m2_model",
   "factors": {"donor_supply": {"value": 41, "normalized": 1.0, "weight": 0.35, "contribution": 0.35}},
-  "reason": "41 O- donors registered in Yeka; about 14 expected based on past turnout and response rates.",
+  "reason": "41 O- donors live in Yeka. About 14 are expected to come on Saturday morning. Main reasons: weekend campaigns bring more donors; 41 donors there may donate now.",
   "status": "proposed"
 }]}
 ```
 
+The newest campaign model makes every recommendation (`method` = `m2_model`). `rule_score` and `factors` are for comparison only.
+
+### POST /campaigns/generate
+
+Body (optional): `{"week": "2027-W02"}`, default next week. Returns the same list. Without a trained campaign model: `409` with `{"detail": "No campaign model is trained yet", "code": "INVALID_STATE"}`. Saved recommendations then stay unchanged, and the rules do not step in.
+
 ### POST /campaigns/{rec_id}/decision
 
-Body: `{"decision": "accept" | "reject", "location": "optional venue"}`.
+Body: `{"decision": "accept" | "reject", "location": "optional venue"}`. Only for `bank_staff`, and only while `proposed`; otherwise `409`. Stores `decided_by` and `decided_at`.
 
 ### POST /campaigns/{rec_id}/result
 
@@ -442,3 +448,19 @@ def handler(event: dict, context) -> dict: ...                     # Lambda entr
 ```
 
 `Deps` is a dataclass built by `container.py` holding `repos`, `messenger`, `scheduler`, `agent_trigger`, `llm`, `model_store`, `clock`, `secrets`, `config`, `areas`, `centres`.
+
+## 6. Additions while building
+
+| Endpoint or field | Meaning |
+| --- | --- |
+| `POST /requests/{id}/close` | Bank staff close a request after the deadline, once all outcomes are recorded (OQ-19) |
+| `cooldown_override` in `POST /requests` | Only for bank staff (OQ-17) |
+| `reason` in `POST /requests/{id}/cancel` | Stored as `cancel_reason` |
+| `now` in `GET /health` | The clock of the server. The dashboard needs it when the demo clock runs faster |
+| `POST /model/retrain` | Uses the port `LearningTrigger`: in the same process locally, the learning function on AWS |
+
+In `GET /model/metrics`, `promoted` of a campaign version says only whether it passed the comparison with the simpler methods. The newest one is used either way. `campaign` is null when none was trained.
+
+`ModelStore` also has `rollback(kind)` and the parameter `make_current`, and it keeps the kinds `buffer` and `report`. `Deps` also holds `campaign_rules`, `learning_trigger` and `new_id`.
+
+On AWS the application itself answers CORS. The Function URL has no CORS settings, because two answers to the same question break browsers. Staff are identified by their Cognito user name (a random ID), so no email address is stored with requests.

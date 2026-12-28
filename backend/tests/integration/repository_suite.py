@@ -5,7 +5,7 @@ using a factory returning a fresh ``Repositories`` bundle.
 """
 
 from collections.abc import Callable
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -46,9 +46,13 @@ def run_repository_suite(make_repos: Callable[[], Repositories]) -> None:
     _test_decisions_order(make_repos())
     _test_processed_updates(make_repos())
     _test_recommendations_campaigns_forecasts(make_repos())
+    _test_mixed_utc_offsets_sort_by_time(make_repos())
+    _test_updates_and_listing(make_repos())
 
 
-def _make_request(request_id: str, status: RequestStatus = RequestStatus.RECRUITING) -> BloodRequest:
+def _make_request(
+    request_id: str, status: RequestStatus = RequestStatus.RECRUITING
+) -> BloodRequest:
     return BloodRequest(
         request_id=request_id,
         requester="alice",
@@ -86,7 +90,9 @@ def _test_request_versioning(repos: Repositories) -> None:
     assert saved is not None
     assert saved.version == 0
 
-    updated = repos.requests.update(saved.model_copy(update={"current_wave": 1}), expected_version=0)
+    updated = repos.requests.update(
+        saved.model_copy(update={"current_wave": 1}), expected_version=0
+    )
     assert updated.version == 1
     assert updated.current_wave == 1
 
@@ -202,3 +208,61 @@ def _test_recommendations_campaigns_forecasts(repos: Repositories) -> None:
     )
     repos.forecasts.put(fc)
     assert repos.forecasts.list(blood_type="O-") == [fc]
+    # Another centre in the same week is a separate forecast.
+    repos.forecasts.put(fc.model_copy(update={"centre_id": "other_centre"}))
+    assert len(repos.forecasts.list(blood_type="O-")) == 2
+    repos.forecasts.put(fc.model_copy(update={"actual_units": 4}))
+    assert len(repos.forecasts.list()) == 2
+
+    repos.recommendations.delete(rec.rec_id)
+    assert repos.recommendations.get(rec.rec_id) is None
+
+
+def _test_mixed_utc_offsets_sort_by_time(repos: Repositories) -> None:
+    addis = timezone(timedelta(hours=3))
+    early = datetime(2026, 12, 23, 11, 30, tzinfo=addis)  # 08:30 UTC, before T0
+    for moment, action in ((T0, "second"), (early, "first")):
+        repos.decisions.add(
+            AgentDecision(
+                request_id="r-1",
+                decided_at=moment,
+                step=AgentStep.CHECK,
+                action=action,
+                reason="test",
+                explanation="test",
+            )
+        )
+    assert [d.action for d in repos.decisions.for_request("r-1")] == ["first", "second"]
+
+
+def _test_updates_and_listing(repos: Repositories) -> None:
+    for number, created in ((1, T0), (2, T2), (3, T1)):
+        request = _make_request(f"r-{number}").model_copy(update={"created_at": created})
+        repos.requests.create(request)
+    assert [r.request_id for r in repos.requests.list()] == ["r-2", "r-3", "r-1"]
+    assert [r.request_id for r in repos.requests.list(limit=1)] == ["r-2"]
+    assert repos.requests.list(statuses={"Completed"}) == []
+
+    first = repos.requests.get("r-1")
+    repos.requests.update(first.model_copy(update={"status": RequestStatus.COMPLETED}), 0)
+    assert [r.request_id for r in repos.requests.list(statuses={"Completed"})] == ["r-1"]
+
+    booking = Booking(booking_id="b-r-1-tg-1", donor_id="tg-1", request_id="r-1", slot_time=T0)
+    repos.bookings.put(booking)
+    repos.bookings.put(booking.model_copy(update={"status": BookingStatus.DONATED}))
+    assert [b.status for b in repos.bookings.all()] == [BookingStatus.DONATED]
+
+    contact = Contact(
+        request_id="r-2",
+        donor_id="tg-1",
+        wave_number=1,
+        wave_slot_kind=WaveSlotKind.EXPLOIT,
+        sent_at=T0,
+        show_up_score=0.5,
+        model_version="baseline",
+        needs_staff_review=True,
+    )
+    repos.contacts.create(contact)
+    repos.contacts.put(contact.model_copy(update={"needs_staff_review": False}))
+    assert repos.contacts.needing_review() == []
+    assert len(repos.contacts.for_request("r-2")) == 1

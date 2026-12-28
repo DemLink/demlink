@@ -3,7 +3,7 @@
     "donor_id": "d-pass-1",
     "telegram_chat_id": 1,
     "opted_in": true,
-    "blood_type": "O-",
+    "blood_type": "A-",
     "date_of_birth": "1996-06-01",
     "weight_band": "45_or_more",
     "last_donation_band": "over_6_months",
@@ -135,7 +135,8 @@
     "area_id": "bole",
     "registration_state": "done",
     "reachable": true,
-    "expected": "cooldown"
+    "expected": "cooldown",
+    "last_donation_band": "never"
   },
   {
     "donor_id": "d-fail-area",
@@ -147,6 +148,32 @@
     "area_id": "far",
     "registration_state": "done",
     "reachable": true,
-    "expected": "area"
+    "expected": "area",
+    "last_donation_band": "never"
+  },
+  {
+    "donor_id": "d-fail-other-type",
+    "telegram_chat_id": 90,
+    "opted_in": true,
+    "blood_type": "O-",
+    "date_of_birth": "2000-01-15",
+    "weight_band": "45_or_more",
+    "last_donation_band": "never",
+    "area_id": "yeka",
+    "registration_state": "done",
+    "reachable": true,
+    "expected": "blood_type"
+  },
+  {
+    "donor_id": "d-fail-no-band",
+    "telegram_chat_id": 91,
+    "opted_in": true,
+    "blood_type": "A-",
+    "date_of_birth": "2000-01-15",
+    "weight_band": "45_or_more",
+    "area_id": "yeka",
+    "registration_state": "done",
+    "reachable": true,
+    "expected": "interval_self_reported"
   }
 ]
