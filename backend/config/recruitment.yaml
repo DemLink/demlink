@@ -1,39 +1,39 @@
-# Recruitment policy and timing configuration.
-# Approved values come from docs/01-overview-and-requirements.md and docs/06-ai-ml.md.
-# Proposed values are configurable defaults pending team confirmation.
+# Recruitment policy and timing. Loaded by app/recruitment_config.py.
+# Eligibility limits and buffer factors live in app/eligibility_rules.yaml only.
 
 min_wave_size: 5                         # [APPROVED]
 max_wave_size: 40                        # [APPROVED]
-buffer_factor:                           # [APPROVED]
-  normal: 1.5
-  urgent: 2.0
-wait_minutes:                            # [APPROVED]
-  urgent: 30
-  normal: 120
+wait_minutes: {urgent: 30, normal: 120}  # [APPROVED] time between agent checks
 escalate_before_minutes: 180             # [APPROVED]
 
-# Eligibility thresholds [APPROVED]
-min_age: 18
-max_age: 65
-min_donation_interval_days: 90
-contact_cooldown_days: 7
-
-# Pending reply handling [PROPOSED] (DI-03)
-response_window_minutes:
-  urgent: 60
-  normal: 240
+# Pending replies (DI-03): donors who may still answer count towards the target.
+response_window_minutes: {urgent: 60, normal: 240}
 subtract_pending: true
+min_missing_for_wave: 0.5                # less than half a donor missing: wait instead
 
-# Mixed recruitment waves [PROPOSED] (ADR-020 / OQ-07)
+# Mixed recruitment waves (ADR-020). A share of 0 gives the pure ranked wave.
 exploration_share: 0.20
 exploration_share_urgent: 0.10
 explore_max_past_contacts: 2
 
-# Demo acceleration (applied only when DEMO_MODE=true and CLOCK=system on AWS)
-demo_time_factor: 60
-
-# Search radius expansion steps in km [PROPOSED] (OQ-09); level 3 = whole city
+# Search radius in km per level (OQ-09); the last level is the whole city.
 radius_km_by_level: [5, 10, 20, 1000]
 
-# LLM interpretation threshold [PROPOSED]
+# Reconfirmation (OQ-10)
+reconfirm_hour_local: 18                 # the evening before the deadline
+reconfirm_window_minutes: 180            # then staff are told who did not answer
+reconfirm_short_notice_hours: 12         # deadline closer than this: use the delay below
+reconfirm_short_delay_minutes: 120
+reconfirm_latest_before_minutes: 60      # never later than this before the deadline
+
+# Agent housekeeping
+notify_repeat_minutes: 30                # do not repeat the same staff notice within this time
+error_retry_minutes: 5
+max_consecutive_errors: 3
+
+# Used only with DEMO_MODE=true, CLOCK=system and STAGE other than local
+demo_time_factor: 60
+
+# Reply interpretation
 min_interpretation_confidence: 0.6
+prior_yes_rate: 0.5                      # yes rate assumed for donors with no answers yet
