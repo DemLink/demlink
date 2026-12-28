@@ -1,0 +1,60 @@
+{
+  "centres": [
+    {
+      "id": "bole_centre",
+      "name": "Bole Centre (demo)",
+      "area_id": "bole",
+      "slots": [
+        "08:00-10:00",
+        "10:00-12:00",
+        "13:00-15:00"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "addis_ketema",
+      "name": "Addis Ketema"
+    },
+    {
+      "id": "akaky_kaliti",
+      "name": "Akaky Kaliti"
+    },
+    {
+      "id": "arada",
+      "name": "Arada"
+    },
+    {
+      "id": "bole",
+      "name": "Bole"
+    },
+    {
+      "id": "gullele",
+      "name": "Gullele"
+    },
+    {
+      "id": "kirkos",
+      "name": "Kirkos"
+    },
+    {
+      "id": "kolfe_keranio",
+      "name": "Kolfe Keranio"
+    },
+    {
+      "id": "lemi_kura",
+      "name": "Lemi Kura"
+    },
+    {
+      "id": "lideta",
+      "name": "Lideta"
+    },
+    {
+      "id": "nifas_silk_lafto",
+      "name": "Nifas Silk-Lafto"
+    },
+    {
+      "id": "yeka",
+      "name": "Yeka"
+    }
+  ]
+}

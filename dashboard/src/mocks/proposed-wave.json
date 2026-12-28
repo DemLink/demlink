@@ -1,0 +1,171 @@
+{
+  "request_id": "r-demo7c21",
+  "donors": [
+    {
+      "donor_id": "tg-900000000308",
+      "display_name": "Donor-0308 S.",
+      "area_id": "bole",
+      "score": 0.578,
+      "kind": "exploit",
+      "top_reasons": [
+        "donated 7 times before",
+        "lives in the centre's area"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000044",
+      "display_name": "Donor-0044 S.",
+      "area_id": "bole",
+      "score": 0.531,
+      "kind": "exploit",
+      "top_reasons": [
+        "donated 7 times before",
+        "lives in the centre's area"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000834",
+      "display_name": "Donor-0834 S.",
+      "area_id": "bole",
+      "score": 0.526,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "said yes to 100% of past requests"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000617",
+      "display_name": "Donor-0617 S.",
+      "area_id": "bole",
+      "score": 0.519,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "said yes to 100% of past requests"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000950",
+      "display_name": "Donor-0950 S.",
+      "area_id": "bole",
+      "score": 0.511,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "donated 6 times before"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000700",
+      "display_name": "Donor-0700 S.",
+      "area_id": "bole",
+      "score": 0.497,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "donated 6 times before"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000364",
+      "display_name": "Donor-0364 S.",
+      "area_id": "kirkos",
+      "score": 0.496,
+      "kind": "exploit",
+      "top_reasons": [
+        "donated 9 times before",
+        "said yes to 80% of past requests"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000131",
+      "display_name": "Donor-0131 S.",
+      "area_id": "bole",
+      "score": 0.496,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "donated 6 times before"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000965",
+      "display_name": "Donor-0965 S.",
+      "area_id": "bole",
+      "score": 0.494,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "donated 5 times before"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000756",
+      "display_name": "Donor-0756 S.",
+      "area_id": "bole",
+      "score": 0.493,
+      "kind": "exploit",
+      "top_reasons": [
+        "donated 7 times before",
+        "lives in the centre's area"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000619",
+      "display_name": "Donor-0619 S.",
+      "area_id": "bole",
+      "score": 0.482,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "donated 5 times before"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000154",
+      "display_name": "Donor-0154 S.",
+      "area_id": "bole",
+      "score": 0.469,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "said yes to 86% of past requests"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000017",
+      "display_name": "Donor-0017 S.",
+      "area_id": "kirkos",
+      "score": 0.409,
+      "kind": "exploit",
+      "top_reasons": [
+        "donated 5 times before",
+        "said yes to 83% of past requests"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000465",
+      "display_name": "Donor-0465 S.",
+      "area_id": "bole",
+      "score": 0.406,
+      "kind": "exploit",
+      "top_reasons": [
+        "lives in the centre's area",
+        "donated 3 times before"
+      ]
+    },
+    {
+      "donor_id": "tg-900000000517",
+      "display_name": "Donor-0517 S.",
+      "area_id": "kirkos",
+      "score": 0.402,
+      "kind": "exploit",
+      "top_reasons": [
+        "donated 6 times before",
+        "said yes to 64% of past requests"
+      ]
+    }
+  ],
+  "expected_total": 7.3
+}
