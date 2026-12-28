@@ -1,0 +1,513 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: DemLink, blood donor recruitment. See demlink-docs/docs/11-aws-integration.md.
+
+Parameters:
+  Stage:
+    Type: String
+    AllowedValues: [dev, demo]
+    Default: dev
+  BedrockModelId:
+    Type: String
+    Default: ""
+    Description: Small text model available in this Region. Empty means keyword rules only.
+  DevOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Local dashboard that may also call the dev API. Not used in the demo stage.
+  AgentConcurrency:
+    Type: Number
+    Default: 0
+    Description: >-
+      1 makes agent runs wait for each other. New AWS accounts often may not
+      reserve concurrency, so 0 leaves it off.
+
+Conditions:
+  IsDev: !Equals [!Ref Stage, dev]
+  HasBedrock: !Not [!Equals [!Ref BedrockModelId, ""]]
+  LimitAgent: !Not [!Equals [!Ref AgentConcurrency, 0]]
+
+Globals:
+  Function:
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        STAGE: !Ref Stage
+        STORE: dynamodb
+        MESSENGER: telegram
+        SCHEDULER: eventbridge
+        AGENT_TRIGGER: lambda
+        LLM_PROVIDER: !If [HasBedrock, bedrock, fake]
+        MODEL_STORE: s3
+        AUTH_MODE: cognito
+        SECRETS_PROVIDER: ssm
+        CLOCK: system
+        TABLE_PREFIX: !Sub "demlink-${Stage}-"
+        MODEL_BUCKET: !Ref ModelBucket
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        USER_POOL_ID: !Ref UserPool
+        USER_POOL_CLIENT_ID: !Ref UserPoolClient
+        SCHEDULER_ROLE_ARN: !GetAtt SchedulerInvokeRole.Arn
+        # Names instead of !GetAtt, because the agent also needs its own address.
+        AGENT_FUNCTION_ARN: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:demlink-${Stage}-agent"
+        LEARNING_FUNCTION_NAME: !Sub "demlink-${Stage}-learning"
+
+Resources:
+  # --- Data (S17) ---
+  # Together 12 read and 12 write units per stage. The always-free allowance is
+  # 25 of each per Region, so dev and demo fit in it together.
+
+  DonorsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-donors"
+      AttributeDefinitions: [{AttributeName: donor_id, AttributeType: S}]
+      KeySchema: [{AttributeName: donor_id, KeyType: HASH}]
+      ProvisionedThroughput: {ReadCapacityUnits: 2, WriteCapacityUnits: 2}
+
+  RequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-requests"
+      AttributeDefinitions: [{AttributeName: request_id, AttributeType: S}]
+      KeySchema: [{AttributeName: request_id, KeyType: HASH}]
+      ProvisionedThroughput: {ReadCapacityUnits: 1, WriteCapacityUnits: 1}
+
+  ContactsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-contacts"
+      AttributeDefinitions:
+        - {AttributeName: request_id, AttributeType: S}
+        - {AttributeName: donor_id, AttributeType: S}
+      KeySchema:
+        - {AttributeName: request_id, KeyType: HASH}
+        - {AttributeName: donor_id, KeyType: RANGE}
+      ProvisionedThroughput: {ReadCapacityUnits: 2, WriteCapacityUnits: 2}
+
+  BookingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-bookings"
+      AttributeDefinitions: [{AttributeName: booking_id, AttributeType: S}]
+      KeySchema: [{AttributeName: booking_id, KeyType: HASH}]
+      ProvisionedThroughput: {ReadCapacityUnits: 2, WriteCapacityUnits: 2}
+
+  AgentDecisionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-agent-decisions"
+      AttributeDefinitions:
+        - {AttributeName: request_id, AttributeType: S}
+        - {AttributeName: decided_at, AttributeType: S}
+      KeySchema:
+        - {AttributeName: request_id, KeyType: HASH}
+        - {AttributeName: decided_at, KeyType: RANGE}
+      ProvisionedThroughput: {ReadCapacityUnits: 1, WriteCapacityUnits: 1}
+
+  ProcessedUpdatesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-processed-updates"
+      AttributeDefinitions: [{AttributeName: update_id, AttributeType: N}]
+      KeySchema: [{AttributeName: update_id, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires_at, Enabled: true}
+      ProvisionedThroughput: {ReadCapacityUnits: 1, WriteCapacityUnits: 1}
+
+  CampaignRecommendationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-campaign-recommendations"
+      AttributeDefinitions: [{AttributeName: rec_id, AttributeType: S}]
+      KeySchema: [{AttributeName: rec_id, KeyType: HASH}]
+      ProvisionedThroughput: {ReadCapacityUnits: 1, WriteCapacityUnits: 1}
+
+  CampaignsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-campaigns"
+      AttributeDefinitions: [{AttributeName: campaign_id, AttributeType: S}]
+      KeySchema: [{AttributeName: campaign_id, KeyType: HASH}]
+      ProvisionedThroughput: {ReadCapacityUnits: 1, WriteCapacityUnits: 1}
+
+  DemandForecastsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "demlink-${Stage}-demand-forecasts"
+      AttributeDefinitions:
+        - {AttributeName: blood_type, AttributeType: S}
+        - {AttributeName: week_centre, AttributeType: S}
+      KeySchema:
+        - {AttributeName: blood_type, KeyType: HASH}
+        - {AttributeName: week_centre, KeyType: RANGE}
+      ProvisionedThroughput: {ReadCapacityUnits: 1, WriteCapacityUnits: 1}
+
+  ModelBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # --- Staff sign-in (S18) ---
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "demlink-${Stage}"
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}   # no self sign-up
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: dashboard
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false   # a browser cannot keep a secret
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+
+  BankStaffGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {GroupName: bank_staff, UserPoolId: !Ref UserPool}
+
+  HospitalStaffGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {GroupName: hospital_staff, UserPoolId: !Ref UserPool}
+
+  # --- Shared permissions. Each function gets only what it uses (docs 11 section 4). ---
+
+  StartAgentPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Start the agent now, or plan and cancel its wake-ups.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:demlink-${Stage}-agent"
+          - Effect: Allow
+            Action: [scheduler:CreateSchedule, scheduler:DeleteSchedule]
+            Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/dl-${Stage}-*"
+          - Effect: Allow
+            Action: scheduler:ListSchedules   # AWS offers no narrower resource for this action
+            Resource: "*"
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt SchedulerInvokeRole.Arn
+            Condition:
+              StringEquals: {iam:PassedToService: scheduler.amazonaws.com}
+
+  TelegramSecretsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Read the Telegram token and webhook secret of this stage.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ssm:GetParameter
+            Resource:
+              - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/demlink/${Stage}/telegram_token"
+              - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/demlink/${Stage}/telegram_secret"
+
+  BedrockPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Condition: HasBedrock
+    Properties:
+      Description: Use the one chosen language model.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: bedrock:InvokeModel
+            Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BedrockModelId}"
+
+  # --- Functions (S18, S19) ---
+
+  StaffApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "demlink-${Stage}-api"
+      Handler: app.api.main.handler
+      Runtime: python3.12
+      CodeUri: build/lambda/   # made by scripts/package_lambda.py
+      FunctionUrlConfig:
+        AuthType: NONE   # the application checks the Cognito token and answers CORS itself
+      Environment:
+        Variables:
+          CORS_ORIGINS: !If
+            - IsDev
+            - !Sub "https://${DashboardCdn.DomainName},${DevOrigin}"
+            - !Sub "https://${DashboardCdn.DomainName}"
+      Policies:
+        - !Ref StartAgentPolicy
+        - !Ref TelegramSecretsPolicy   # donors get a message when a request is cancelled
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:Scan]
+              Resource:
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt ContactsTable.Arn
+                - !GetAtt BookingsTable.Arn
+                - !GetAtt DonorsTable.Arn
+                - !GetAtt AgentDecisionsTable.Arn
+                - !GetAtt CampaignRecommendationsTable.Arn
+                - !GetAtt CampaignsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:Scan]
+              Resource: !GetAtt DemandForecastsTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${ModelBucket.Arn}/models/*"
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt ModelBucket.Arn
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:demlink-${Stage}-learning"
+
+  BotWebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "demlink-${Stage}-bot"
+      Handler: app.bot.webhook.handler
+      Runtime: python3.12
+      CodeUri: build/lambda/
+      FunctionUrlConfig:
+        AuthType: NONE   # the application checks the Telegram secret header
+      Policies:
+        - !Ref StartAgentPolicy
+        - !Ref TelegramSecretsPolicy
+        - !If [HasBedrock, !Ref BedrockPolicy, !Ref "AWS::NoValue"]
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:Scan]
+              Resource:
+                - !GetAtt DonorsTable.Arn
+                - !GetAtt ContactsTable.Arn
+                - !GetAtt BookingsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt RequestsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt ProcessedUpdatesTable.Arn
+                - !GetAtt AgentDecisionsTable.Arn   # a promoted standby donor is logged
+
+  AgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "demlink-${Stage}-agent"
+      Handler: app.agent.run.handler
+      Runtime: python3.12
+      CodeUri: build/lambda/
+      Timeout: 120
+      ReservedConcurrentExecutions: !If [LimitAgent, !Ref AgentConcurrency, !Ref "AWS::NoValue"]
+      Policies:
+        - !Ref StartAgentPolicy
+        - !Ref TelegramSecretsPolicy
+        - !If [HasBedrock, !Ref BedrockPolicy, !Ref "AWS::NoValue"]
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:Scan]
+              Resource:
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt ContactsTable.Arn
+                - !GetAtt BookingsTable.Arn
+                - !GetAtt DonorsTable.Arn
+                - !GetAtt AgentDecisionsTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${ModelBucket.Arn}/models/*"
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt ModelBucket.Arn
+
+  SchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref AWS::AccountId}
+      Policies:
+        - PolicyName: InvokeAgent
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:demlink-${Stage}-agent"
+
+  # --- Learning job (S20) ---
+
+  LearningJobFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      DockerContext: ./backend
+      Dockerfile: learning/Dockerfile
+      DockerTag: learning
+    Properties:
+      FunctionName: !Sub "demlink-${Stage}-learning"
+      PackageType: Image
+      Timeout: 600
+      MemorySize: 1024
+      Environment:
+        Variables:
+          MESSENGER: console   # it never writes to donors, so it needs no token
+          LLM_PROVIDER: fake
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:Scan]
+              Resource:
+                - !GetAtt DonorsTable.Arn
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt ContactsTable.Arn
+                - !GetAtt BookingsTable.Arn
+                - !GetAtt CampaignsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan]
+              Resource:
+                - !GetAtt DemandForecastsTable.Arn
+                - !GetAtt CampaignRecommendationsTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${ModelBucket.Arn}/models/*"
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt ModelBucket.Arn
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "${ModelBucket.Arn}/models/*"
+      Events:
+        Weekly:
+          Type: ScheduleV2
+          Properties:
+            Description: Retrain the models every Sunday evening.
+            ScheduleExpression: cron(0 22 ? * SUN *)
+            ScheduleExpressionTimezone: Africa/Addis_Ababa
+
+  # --- Logs are kept for 7 days ---
+
+  StaffApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub "/aws/lambda/demlink-${Stage}-api", RetentionInDays: 7}
+  BotWebhookLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub "/aws/lambda/demlink-${Stage}-bot", RetentionInDays: 7}
+  AgentLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub "/aws/lambda/demlink-${Stage}-agent", RetentionInDays: 7}
+  LearningJobLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub "/aws/lambda/demlink-${Stage}-learning", RetentionInDays: 7}
+
+  # --- Dashboard hosting (S20) ---
+
+  DashboardBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  DashboardAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "demlink-${Stage}-dashboard"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  DashboardCdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "DemLink dashboard (${Stage})"
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: dashboard
+            DomainName: !GetAtt DashboardBucket.RegionalDomainName
+            OriginAccessControlId: !Ref DashboardAccess
+            S3OriginConfig: {OriginAccessIdentity: ""}
+        DefaultCacheBehavior:
+          TargetOriginId: dashboard
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6            # AWS: CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03  # AWS: SecurityHeadersPolicy
+        CustomErrorResponses:   # the browser app handles its own addresses, such as /requests/r-1
+          - {ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0}
+          - {ErrorCode: 404, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0}
+
+  DashboardBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DashboardBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${DashboardBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DashboardCdn}"
+
+Outputs:
+  ApiUrl:
+    Value: !GetAtt StaffApiFunctionUrl.FunctionUrl
+  WebhookUrl:
+    Value: !GetAtt BotWebhookFunctionUrl.FunctionUrl
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  DashboardUrl:
+    Value: !Sub "https://${DashboardCdn.DomainName}"
+  DashboardBucketName:
+    Value: !Ref DashboardBucket
+  DashboardCdnId:
+    Value: !Ref DashboardCdn
+  ModelBucketName:
+    Value: !Ref ModelBucket
+  TablePrefix:
+    Value: !Sub "demlink-${Stage}-"
+  LearningFunctionName:
+    Value: !Ref LearningJobFunction

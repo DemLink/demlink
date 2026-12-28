@@ -113,7 +113,7 @@ All tools are plain Python functions in `agent/tools.py`, wrapping services. Eac
 | assign_roles | `(req) -> RoleAssignment` | Recruiting, Escalated, Booked | Sets role primary or standby on Contacts with `intent=yes` and `chosen_slot`, ordered by `answered_at`; creates Bookings for primaries | Deterministic booking IDs; existing roles never downgraded |
 | book_slot | `(contact) -> Booking \| None` | Called by assign_roles and promote_standby only | Creates Booking | Conditional create |
 | request_reconfirmation | `(req) -> int` | Status Booked | Sends reconfirm messages to primaries with status `booked` | Skips bookings already reconfirmed or messaged (flag `reconfirm_sent_at`) |
-| promote_standby | `(req) -> Contact \| None` | After a cancellation | Highest-score standby → primary; booking created; message sent | Only one promotion per cancellation (version check) |
+| promote_standby | `(req) -> Contact \| None` | After a cancellation | Highest-score standby → primary; booking created; message sent; decision logged | Does nothing while the target is met |
 | schedule_check | `(req, at, step) -> str` | Any non-terminal | Scheduler entry | Deterministic name from token; duplicate creation ignored |
 | notify_staff | `(req, text) -> None` | Any | AgentDecision with action `notify_staff` (shown on dashboard) | Duplicate text within 30 min suppressed ([PROPOSED]) |
 | explain_and_log | `(req, facts) -> AgentDecision` | After any action | AgentDecision; LLM phrasing with template fallback | - |
@@ -155,7 +155,7 @@ The agent keeps no memory between wake-ups other than this stored state, so any 
 | Telegram 403 (blocked) | Contact failed; donor `reachable = false` ([PROPOSED] DI-11) |
 | LLM failure in explanations | Template sentence |
 | Model store unavailable | Baseline ranking; decision log says "baseline used" |
-| Unhandled exception in wake_up | Logged with request_id; a safety check is scheduled 5 minutes later (max 3 consecutive errors, then notify staff and stop scheduling) ([PROPOSED]) |
+| Unhandled exception in wake_up | Logged with request_id; the same step runs again 5 minutes later (max 3 consecutive errors, then notify staff and stop scheduling) ([PROPOSED]) |
 | Duplicate wake-up (Scheduler at-least-once, Lambda retry) | All tools are idempotent; noop decisions are logged at debug level only |
 | Lambda async invoke retries | Same as duplicates |
 
@@ -167,3 +167,11 @@ The agent keeps no memory between wake-ups other than this stored state, so any 
 4. Campaign recommendations are accepted or rejected by staff (FR-LOC-05).
 5. Escalations notify staff; the agent does not take extra measures beyond its bounds.
 6. Every decision is visible on the dashboard with a reason.
+
+## 10. Details settled while building
+
+- Topics of `notify_staff`: `no_candidates`, `no_slots`, `deadline_passed`, `unreconfirmed`, `stopped`.
+- A donor's answer wakes the agent. It does not start a new wave while the last wave is still fresh.
+- The booking service promotes a standby donor in the moment of the cancellation. The step `promote` is only needed when nobody could take the place.
+- If the agent cannot be started directly, the wake-up goes to the scheduler, so no event is lost.
+- **Several agent runs at the same time.** Locally the runs come one after another. On AWS two donors who answer in the same second can start two runs. Contacts and bookings cannot be created twice, but two runs could each send a wave. `AgentConcurrency=1` in `template.yaml` rules this out if the AWS account allows reserved concurrency.

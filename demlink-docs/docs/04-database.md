@@ -11,7 +11,7 @@ The logical data model has six tables approved in the PDF guide plus two tables 
 | Contacts | `request_id` + `donor_id` | [APPROVED] |
 | Bookings | `booking_id` | [APPROVED] |
 | CampaignRecommendations | `rec_id` | [APPROVED] |
-| DemandForecasts | `blood_type` + `week` | [APPROVED] |
+| DemandForecasts | `blood_type` + `week` + `centre_id` | [APPROVED]; the centre was added because each centre has its own forecast |
 | AgentDecisions | `request_id` + `decided_at` | [PROPOSED] (DI-02): the guide's decision log needs a home |
 | ProcessedUpdates | `update_id` | [PROPOSED] (DI-02): needed for Telegram idempotency |
 | Campaigns (history of held campaigns, simulated) | `campaign_id` | [PROPOSED] (DI-10): needed to train the campaign model; could be merged into CampaignRecommendations |
@@ -284,10 +284,10 @@ Example:
 | suggested_time | str `HH:MM` | yes | | [APPROVED] |
 | location | str | no | Venue name, staff-editable ([OPEN] OQ-12 source) | [APPROVED] |
 | donors_registered | int | yes | | [APPROVED] |
-| expected_donors | float | yes | From the ranking method | [APPROVED] |
-| rule_score | float | yes | R score 0..1 | [PROPOSED] |
-| method | RecommendationMethod | yes | Which method ranked it | [PROPOSED] |
-| factors | dict | yes | Factor values and contributions for the explanation | [PROPOSED] |
+| expected_donors | float | yes | Predicted by the campaign model M2 | [APPROVED] |
+| rule_score | float | yes | R score 0..1, for comparison only | [PROPOSED] |
+| method | RecommendationMethod | yes | Which method ranked it. New ones are always `m2_model`; `rule` exists only in rows saved before 27 December 2026 | [PROPOSED] |
+| factors | dict | yes | Values and contributions of the rule score, for comparison | [PROPOSED] |
 | reason | str | yes | Plain-language explanation | [APPROVED] |
 | status | RecommendationStatus | yes | | [APPROVED] |
 | actual_donations | int | no | Entered after the campaign | [APPROVED] |
@@ -309,9 +309,9 @@ Example:
 | Field | Type | Description |
 | --- | --- | --- |
 | request_id | str | Key part 1 |
-| decided_at | datetime | Key part 2 (plus a 4-character suffix if two decisions share a millisecond) |
+| decided_at | datetime | Key part 2. If two decisions share a microsecond, the later one is stored one microsecond later |
 | step | AgentStep | |
-| action | str | `send_wave`, `wait`, `escalate`, `widen_area`, `book`, `promote_standby`, `notify_staff`, `noop`, `error` |
+| action | str | `propose`, `send_wave`, `wait`, `escalate`, `widen_area`, `book`, `promote_standby`, `reopen`, `reconfirm`, `notify_staff`, `error` |
 | facts | dict | Numbers behind the decision (confirmed, target, missing, wave size, expected) |
 | reason | str | Deterministic reason text |
 | explanation | str | LLM or template sentence for staff |
@@ -396,7 +396,10 @@ The adapter keeps the indexed columns in sync with the JSON document on every wr
 
 ## 7. DynamoDB mapping [APPROVED tables; PROPOSED details]
 
-- Provisioned capacity, small values (for example 2 read / 2 write per table) so all tables together stay inside the always-free allowance; check the limit at deployment.
+- Provisioned capacity: Donors, Contacts and Bookings 2 read / 2 write units, the other six tables 1 / 1. That is 12 / 12 per stage, so dev and demo fit into the free 25 / 25 together.
+- All reads are strongly consistent, because the agent reads its own writes within one wake-up.
+- DemandForecasts uses the sort key `week_centre` (`2027-W02#bole_centre`).
+- DynamoDB does not keep the order of keys inside a map. Code must read `features`, `facts` and `factors` by name.
 - Numbers are stored as `Decimal`; the adapter converts floats with `Decimal(str(x))` and back.
 - `ProcessedUpdates` uses TTL on `expires_at`.
 - Conditional writes: `attribute_not_exists` for new contacts, bookings and processed updates; `version = :v` for requests.
@@ -406,3 +409,12 @@ The adapter keeps the indexed columns in sync with the JSON document on every wr
 
 - API schemas in [05-api-spec.md](05-api-spec.md) expose these field names unchanged, except: `phone` and `telegram_chat_id` are never returned by the API; `full_name` is returned only to `bank_staff` ([PROPOSED]).
 - Enum values in the API equal the values in §3.
+
+## 9. Fields added while building
+
+| Table | Field | Why |
+| --- | --- | --- |
+| Requests | `cooldown_override` | Bank staff may ignore the 7-day pause for one request (OQ-17) |
+| Requests | `cancel_reason` | Shown to staff |
+| CampaignRecommendations | `features` | The facts at the time of the advice. When the result is saved they become training data |
+| CampaignRecommendations | `decided_by`, `decided_at` | Who accepted or rejected it |

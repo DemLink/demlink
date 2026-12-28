@@ -1,94 +1,231 @@
-"""Unit tests for the synthetic donor simulator and ML feature builder (S04)."""
+"""The simulator must follow the documented model and produce honest training data."""
 
-import csv
-import hashlib
 import json
-from collections import Counter
-from pathlib import Path
+import random
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+from statistics import mean
 
+import pytest
+
+from app.domain.enums import BloodType, BookingStatus, ContactRole, Intent, RequestStatus, Urgency
+from app.domain.models import BloodRequest
+from app.localtime import local_date, to_local
+from app.ml.dataset import CSV_COLUMNS, build_training_rows, export_history_csv
+from app.ml.features import DonorHistory, showup_features
+from app.recruitment_config import load_recruitment_config
+from app.rules import load_rules_config
 from app.services.areas import load_area_map
-from simulator.simulate import (
-    CSV_COLUMNS,
-    HiddenTraits,
-    export_history_csv,
-    load_sim_config,
-    save_hidden_traits,
-    show_up_probability,
-    simulate_history,
+from simulator.behaviour import show_up_probability, simulate_contact
+from simulator.config import load_sim_config
+from simulator.donors import HiddenTraits, load_hidden_traits, make_donor, save_hidden_traits
+from simulator.history import SimulationSettings, simulate_history
+
+END = datetime(2026, 12, 22, tzinfo=timezone.utc)
+CFG = load_sim_config()
+AREAS = load_area_map()
+RULES = load_rules_config()
+SETTINGS = SimulationSettings(
+    cfg=CFG,
+    areas=AREAS,
+    rules_cfg=RULES,
+    prior_yes_rate=load_recruitment_config().prior_yes_rate,
 )
 
-_AREAS_PATH = Path(__file__).parent.parent / "fixtures" / "areas_test.yaml"
+
+@pytest.fixture(scope="module")
+def world():
+    """One full-size history, shared by the read-only tests below."""
+    return simulate_history(SETTINGS, n_donors=1000, n_requests=250, seed=42, end=END)
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _request(urgency: Urgency = Urgency.NORMAL, local_hour: int = 11) -> BloodRequest:
+    return BloodRequest(
+        request_id="r-1",
+        requester="t",
+        centre_id="bole_centre",
+        blood_type=BloodType.O_POS,
+        units_needed=1,
+        urgency=urgency,
+        buffer_factor=2.0,
+        confirm_target=2,
+        deadline=END + timedelta(days=1, hours=local_hour - 3),
+    )
 
 
-def test_simulation_is_deterministic(tmp_path: Path) -> None:
-    area_map = load_area_map(_AREAS_PATH)
-    res1 = simulate_history(n_donors=100, n_requests=40, seed=42, area_map=area_map)
-    res2 = simulate_history(n_donors=100, n_requests=40, seed=42, area_map=area_map)
-
-    p1 = export_history_csv(res1.rows, tmp_path / "run1.csv")
-    p2 = export_history_csv(res2.rows, tmp_path / "run2.csv")
-    assert _sha256(p1) == _sha256(p2)
+def _donor(area: str = "bole", past_donations: int = 1):
+    donor, _ = make_donor(1, random.Random(1), CFG, [area], END - timedelta(days=100))
+    return donor.model_copy(update={"past_donations": past_donations})
 
 
-def test_blood_type_shares_within_tolerance() -> None:
-    area_map = load_area_map(_AREAS_PATH)
-    cfg = load_sim_config()
-    res = simulate_history(n_donors=1000, n_requests=1, seed=7, area_map=area_map, config=cfg)
-
-    counts = Counter(d.blood_type.value for d in res.donors if d.blood_type)
-    for bt, expected_share in cfg["blood_type_shares"].items():
-        actual_share = counts[bt] / len(res.donors)
-        assert abs(actual_share - expected_share) <= 0.03, f"{bt}: {actual_share} vs {expected_share}"
-
-
-def test_deferral_rate_within_tolerance() -> None:
-    area_map = load_area_map(_AREAS_PATH)
-    cfg = load_sim_config()
-    res = simulate_history(n_donors=500, n_requests=400, seed=99, area_map=area_map, config=cfg)
-
-    came_rows = [r for r in res.rows if r["intent"] == "yes"]
-    assert len(came_rows) > 100
-    deferred = sum(1 for r in came_rows if r["outcome"] == "deferred")
-    rate = deferred / len(came_rows)
-    assert abs(rate - cfg["deferral_prob"]) <= 0.03, f"deferral rate {rate:.3f}"
+def test_probability_follows_the_documented_formula() -> None:
+    traits = HiddenTraits(reliability=0.5, prefers_morning=True)
+    near = _donor()
+    assert show_up_probability(near, traits, _request(), AREAS, CFG) == pytest.approx(0.5 * 1.15)
+    urgent = _request(Urgency.URGENT, local_hour=16)
+    assert show_up_probability(near, traits, urgent, AREAS, CFG) == pytest.approx(
+        0.5 * 1.15 * 1.2 * 0.7
+    )
+    new = _donor(past_donations=0)
+    assert show_up_probability(new, traits, _request(), AREAS, CFG) == pytest.approx(0.5 * 0.8)
+    far = _donor("akaky_kaliti")
+    assert show_up_probability(far, traits, _request(), AREAS, CFG) < 0.5 * 1.15
+    always = HiddenTraits(reliability=1.0, prefers_morning=True)
+    assert show_up_probability(near, always, _request(Urgency.URGENT), AREAS, CFG) == 0.95
 
 
-def test_show_up_probability_bounds_and_distance_effect() -> None:
-    cfg = load_sim_config()
-    high_traits = HiddenTraits(reliability=1.0, prefers_morning=True)
-    low_traits = HiddenTraits(reliability=0.0, prefers_morning=False)
-
-    p_high = show_up_probability(high_traits, 0.0, True, True, 10, cfg)
-    p_low = show_up_probability(low_traits, 50.0, True, False, 0, cfg)
-    assert 0.0 <= p_low <= p_high <= 0.95
-    assert p_high == 0.95
-    assert p_low == 0.0
-
-    p_near = show_up_probability(high_traits, 1.0, True, False, 1, cfg)
-    p_far = show_up_probability(high_traits, 20.0, True, False, 1, cfg)
-    assert p_near > p_far
+def test_donation_rate_matches_the_probability() -> None:
+    """Saying yes more often than coming must not change the chance of coming."""
+    rng = random.Random(3)
+    draws = [simulate_contact(0.4, rng, CFG) for _ in range(20_000)]
+    came = [d for d in draws if d.came]
+    assert mean(d.came for d in draws) == pytest.approx(0.4, abs=0.015)
+    assert mean(d.answer == Intent.YES for d in draws) == pytest.approx(0.52, abs=0.015)
+    assert mean(d.deferred for d in came) == pytest.approx(CFG.deferral_prob, abs=0.03)
+    assert all(d.answer == Intent.YES for d in came)
+    assert not any(d.came and d.cancels for d in draws)
 
 
-def test_no_hidden_trait_leakage_and_csv_header(tmp_path: Path) -> None:
-    area_map = load_area_map(_AREAS_PATH)
-    res = simulate_history(n_donors=50, n_requests=20, seed=11, area_map=area_map)
+def test_same_seed_same_world() -> None:
+    first = simulate_history(SETTINGS, 80, 15, seed=9, end=END)
+    second = simulate_history(SETTINGS, 80, 15, seed=9, end=END)
+    other = simulate_history(SETTINGS, 80, 15, seed=10, end=END)
+    assert first == second
+    assert first.contacts != other.contacts
 
-    assert "reliability" not in CSV_COLUMNS
-    assert "prefers_morning" not in CSV_COLUMNS
-    for contact in res.contacts:
-        assert "reliability" not in contact.features
-        assert "prefers_morning" not in contact.features
 
-    csv_path = export_history_csv(res.rows, tmp_path / "hist.csv")
-    with csv_path.open("r", encoding="utf-8", newline="") as handle:
-        reader = csv.reader(handle)
-        header = next(reader)
-    assert header == CSV_COLUMNS
+def test_blood_type_shares(world) -> None:
+    counts = Counter(d.blood_type for d in world.donors.values())
+    for blood_type, share in CFG.blood_type_shares.items():
+        assert counts[blood_type] / len(world.donors) == pytest.approx(share, abs=0.03)
 
-    traits_path = save_hidden_traits(res.hidden_traits, tmp_path / "traits.json")
-    loaded = json.loads(traits_path.read_text(encoding="utf-8"))
-    assert len(loaded) == len(res.donors)
+
+def test_requests_are_finished_and_in_the_past(world) -> None:
+    assert len(world.requests) == 250
+    assert all(r.status == RequestStatus.COMPLETED for r in world.requests)
+    assert all(r.deadline < END for r in world.requests)
+    assert {to_local(r.deadline).hour for r in world.requests} == {11, 16}
+
+
+def test_history_respects_the_real_rules(world) -> None:
+    """Exact blood type, 7-day cooldown and 90 days between donations."""
+    requests = {r.request_id: r for r in world.requests}
+    sent = defaultdict(list)
+    donated = defaultdict(list)
+    for contact in world.contacts:
+        request = requests[contact.request_id]
+        assert world.donors[contact.donor_id].blood_type == request.blood_type
+        assert contact.sent_at < request.deadline
+        sent[contact.donor_id].append(contact.sent_at)
+    for booking in world.bookings:
+        assert booking.slot_time < requests[booking.request_id].deadline
+        if booking.status == BookingStatus.DONATED:
+            donated[booking.donor_id].append(local_date(booking.slot_time))
+    for times in sent.values():
+        times.sort()
+        assert all(b - a >= timedelta(days=7) for a, b in zip(times, times[1:], strict=False))
+    # A donor may be booked again only 90 days after a donation.
+    for days in donated.values():
+        days.sort()
+        assert all((b - a).days >= 90 for a, b in zip(days, days[1:], strict=False))
+
+
+def test_every_outcome_and_role_occurs(world) -> None:
+    assert {b.status for b in world.bookings} == {
+        BookingStatus.DONATED,
+        BookingStatus.DEFERRED,
+        BookingStatus.NO_SHOW,
+        BookingStatus.CANCELLED,
+    }
+    assert {c.role for c in world.contacts} == set(ContactRole)
+    came = [
+        b for b in world.bookings if b.status in {BookingStatus.DONATED, BookingStatus.DEFERRED}
+    ]
+    deferred = mean(b.status == BookingStatus.DEFERRED for b in came)
+    assert deferred == pytest.approx(CFG.deferral_prob, abs=0.03)
+
+
+def test_no_leakage_features_match_an_independent_recalculation(world) -> None:
+    """Recompute the history features of each contact from earlier contacts only."""
+    booking_of = {(b.request_id, b.donor_id): b for b in world.bookings}
+    requests = {r.request_id: r for r in world.requests}
+    by_donor = defaultdict(list)
+    for contact in world.contacts:
+        by_donor[contact.donor_id].append(contact)
+    for donor_id, contacts in by_donor.items():
+        contacts.sort(key=lambda c: c.sent_at)
+        for index, contact in enumerate(contacts):
+            earlier = contacts[:index]
+            answered = [c for c in earlier if c.intent != Intent.NONE]
+            yes_rate = (
+                sum(c.intent == Intent.YES for c in answered) / len(answered) if answered else 0.5
+            )
+            assert contact.features["past_yes_rate"] == pytest.approx(yes_rate, abs=1e-4)
+            expected_days = (
+                (contact.sent_at - earlier[-1].sent_at).total_seconds() / 86400
+                if earlier
+                else 365.0
+            )
+            assert contact.features["days_since_last_contact"] == pytest.approx(
+                min(expected_days, 365), abs=0.01
+            )
+            donations = sum(
+                1
+                for c in earlier
+                if (b := booking_of.get((c.request_id, donor_id)))
+                and b.status == BookingStatus.DONATED
+            )
+            final = world.donors[donor_id].past_donations
+            all_donations = sum(
+                1
+                for c in contacts
+                if (b := booking_of.get((c.request_id, donor_id)))
+                and b.status == BookingStatus.DONATED
+            )
+            assert contact.features["past_donations"] == final - all_donations + donations
+            morning = to_local(requests[contact.request_id].deadline).hour < 12
+            assert contact.features["is_morning"] == float(morning)
+
+
+def test_hidden_traits_stay_out_of_records_and_scores(world, tmp_path) -> None:
+    donor = next(iter(world.donors.values()))
+    assert "reliability" not in donor.model_dump_json()
+    assert "prefers_morning" not in donor.model_dump_json()
+    assert not {"reliability", "prefers_morning"} & set(CSV_COLUMNS)
+    for contact in world.contacts:
+        expected = 1 / (1 + contact.features["distance_km"])
+        assert contact.show_up_score == pytest.approx(expected, abs=1e-3)
+        assert contact.model_version == "baseline"
+    path = tmp_path / "traits.json"
+    save_hidden_traits(world.traits, path)
+    assert load_hidden_traits(path) == world.traits
+    assert load_hidden_traits(tmp_path / "none.json") == {}
+
+
+def test_training_rows_and_csv(deps, tmp_path) -> None:
+    small = simulate_history(SETTINGS, 200, 40, seed=1, end=END)
+    small.save(deps.repos)
+    rows = build_training_rows(deps.repos)
+    never_needed = [
+        c for c in small.contacts if c.intent == Intent.YES and c.role == ContactRole.STANDBY
+    ]
+    assert never_needed, "the example must contain unused standby donors"
+    assert len(rows) == len(small.contacts) - len(never_needed)
+    donations = sum(b.status == BookingStatus.DONATED for b in small.bookings)
+    assert sum(row["donated"] for row in rows) == donations
+    assert [r["sent_at"] for r in rows] == sorted(r["sent_at"] for r in rows)
+
+    path = tmp_path / "history.csv"
+    assert export_history_csv(deps.repos, path) == len(rows)
+    header = path.read_text(encoding="utf-8").splitlines()[0]
+    assert header == (
+        "request_id,donor_id,sent_at,distance_km,past_donations,past_yes_rate,"
+        "past_no_show_rate,days_since_last_contact,is_urgent,is_morning,age,donated"
+    )
+    assert json.loads(small.requests[0].model_dump_json())["status"] == "Completed"
+
+
+def test_first_contact_gets_the_prior() -> None:
+    donor = _donor()
+    features = showup_features(donor, _request(), END, DonorHistory(), AREAS)
+    assert features["past_yes_rate"] == 0.5

@@ -4,15 +4,15 @@
 
 ## 1. Objective and expected outcome
 
-Implement campaign location recommendations with three methods: rule-based score R, the approved show-up-sum M1 and the trained campaign-turnout model M2. Generate a synthetic campaign dataset, train and evaluate M2 against R and M1, integrate the chosen method with explanations, and expose the campaign endpoints. When done, `python -m app.cli recommend --week <w>` produces three explained recommendations per target blood type, and an evaluation report compares the methods.
+Implement campaign location recommendations with three methods: rule-based score R, the approved show-up-sum M1 and the trained campaign-turnout model M2. Generate a synthetic campaign dataset, train and evaluate M2 against R and M1, integrate M2 with explanations and R for comparison, and expose the campaign endpoints. When done, `python -m app.cli recommend --week <w>` produces three explained recommendations per target blood type, and an evaluation report compares the methods.
 
 ## 2. Scope
 
 - `config/campaign_rules.yaml` (factors, weights, caps, defaults).
 - `simulator/campaigns.py` + CLI `seed-campaigns` (06 §3.4).
-- `services/campaigns.py`: candidate generation, R scoring with normalisation, M1, M2 prediction, method selection, top-N, explanation, persistence.
+- `services/campaigns.py`: candidate generation, R scoring with normalisation, M1, M2 prediction, ranking by M2, top-N, explanation, persistence.
 - `ml/campaign_model.py`: feature builder for campaigns and pure-Python Poisson prediction.
-- `learning/train_campaign.py` + `notebooks/campaign_model.ipynb`: train `PoissonRegressor`, evaluate (MAE, deviance, top-1 hit rate, Spearman) for R, M1, M2; export JSON; promotion rule.
+- `learning/train_campaign.py` + `notebooks/campaign_model.ipynb`: train `PoissonRegressor`, evaluate (MAE, deviance, top-1 hit rate, Spearman) for R, M1, M2; export JSON; comparison note.
 - CLI `train-campaign`, `recommend`.
 - API: `GET /campaigns`, `POST /campaigns/generate`, `POST /campaigns/{rec_id}/decision`, `POST /campaigns/{rec_id}/result`.
 - Forecast input: use `services/forecasting.py` if S15 is done; otherwise a simple stub ranking blood types by requested units in the last 4 weeks (same definition, DI-13).
@@ -61,10 +61,10 @@ tests/integration/test_api_campaigns.py
 4. R: raw factors, min-max normalisation per type across areas (0.5 when equal), weighted sum, factor breakdown saved in `factors`.
 5. M1: sum of `show_up_score` for eligible donors of the type in the area (campaign context: `is_urgent=0`, `is_morning` from the slot, distance 0 because the campaign is in the area, [PROPOSED]).
 6. M2: features per 06 §3.4; `exp(intercept + Σ coef × scaled)`; for each area evaluate each candidate day and slot of the week and keep the best.
-7. Method selection: if a promoted M2 model exists → rank by M2, `expected_donors` = M2; else rank by R, `expected_donors` = M1 (day and slot from history).
-8. Explanation template (06 §3.6) from the two largest R contributions (or largest M2 contributions).
+7. Ranking: always by the newest trained M2, `expected_donors` = M2. R is stored for comparison. No trained model → `InvalidState` "No campaign model is trained yet", nothing is changed (ADR-022, amended on 27 December 2026).
+8. Explanation template (06 §3.6) from the two largest M2 contributions.
 9. Persist with `rec_id = c-<week>-<type>-<area>`; regenerate overwrites `proposed` ones for that week, never `accepted` or `done`.
-10. Training: time split 80/20; metrics for R, M1, M2; promotion rule (06 §3.4); save in model store `campaign`.
+10. Training: time split 80/20; metrics for R, M1, M2; comparison note `promoted` (06 §3.4); save in model store `campaign` and always put in use.
 11. Endpoints per 05 §3; result recording creates a Campaigns row (`source=recommendation:<rec_id>`).
 
 ## 8. Interfaces, contracts and data structures
@@ -84,7 +84,7 @@ def recommend(week: str, deps: Deps, top_n: int = 3) -> list[CampaignRecommendat
 2. Equal factor values across areas give 0.5 for that factor.
 3. Weights not summing to 1 → configuration error at startup.
 4. Areas below `min_donors_for_campaign` are never recommended.
-5. Without an M2 model the method is `rule`; with a promoted model the method is `m2_model`.
+5. The newest M2 model ranks, also when it did not pass the comparison (`method` = `m2_model`). Without a model there are no recommendations and staff see "No campaign model is trained yet". R never replaces M2.
 6. M2 pure-Python prediction equals scikit-learn `predict` to 4 decimals on 20 rows.
 7. The evaluation prints MAE (M1, M2), top-1 hit rate and Spearman (R, M1, M2) for the test weeks.
 8. Accepted or done recommendations are not overwritten by regeneration.
@@ -98,7 +98,8 @@ def recommend(week: str, deps: Deps, top_n: int = 3) -> list[CampaignRecommendat
 | equal factors | 0.5 |
 | weights invalid | ConfigError |
 | min donors | area excluded |
-| method fallback | rule when no model |
+| no model | 409, no ranking by R, earlier proposals stay |
+| weaker model | still used |
 | m2 parity | 4 decimals |
 | simulator determinism | same seed same CSV |
 | regenerate keeps accepted | unchanged |

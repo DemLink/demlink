@@ -1,0 +1,292 @@
+{
+  "items": [
+    {
+      "rec_id": "c-2026-W53-A+-kolfe_keranio",
+      "week": "2026-W53",
+      "blood_type": "A+",
+      "area_id": "kolfe_keranio",
+      "suggested_date": "2027-01-03",
+      "suggested_time": "09:00",
+      "location": null,
+      "donors_registered": 68,
+      "expected_donors": 7.0,
+      "rule_score": 0.5814,
+      "method": "m2_model",
+      "factors": {
+        "donor_supply": {
+          "value": 68.0,
+          "normalized": 1.0,
+          "weight": 0.35,
+          "contribution": 0.35
+        },
+        "past_turnout_rate": {
+          "value": 0.0959,
+          "normalized": 0.5256723716381418,
+          "weight": 0.25,
+          "contribution": 0.13141809290953546
+        },
+        "engagement": {
+          "value": 0.5,
+          "normalized": 0.0,
+          "weight": 0.15,
+          "contribution": 0.0
+        },
+        "campaign_recency": {
+          "value": 20.0,
+          "normalized": 0.3333333333333333,
+          "weight": 0.15,
+          "contribution": 0.049999999999999996
+        },
+        "availability": {
+          "value": 1.0,
+          "normalized": 0.5,
+          "weight": 0.1,
+          "contribution": 0.05
+        }
+      },
+      "reason": "68 A+ donors live in Kolfe Keranio. About 7 are expected to come on Sunday morning. Main reasons: weekend campaigns bring more donors; the last campaign there was 20 days ago.",
+      "status": "proposed",
+      "actual_donations": null
+    },
+    {
+      "rec_id": "c-2026-W53-A+-yeka",
+      "week": "2026-W53",
+      "blood_type": "A+",
+      "area_id": "yeka",
+      "suggested_date": "2027-01-03",
+      "suggested_time": "09:00",
+      "location": null,
+      "donors_registered": 66,
+      "expected_donors": 6.9,
+      "rule_score": 0.5361,
+      "method": "m2_model",
+      "factors": {
+        "donor_supply": {
+          "value": 66.0,
+          "normalized": 0.9487179487179487,
+          "weight": 0.35,
+          "contribution": 0.33205128205128204
+        },
+        "past_turnout_rate": {
+          "value": 0.0947,
+          "normalized": 0.49633251833740855,
+          "weight": 0.25,
+          "contribution": 0.12408312958435214
+        },
+        "engagement": {
+          "value": 0.5,
+          "normalized": 0.0,
+          "weight": 0.15,
+          "contribution": 0.0
+        },
+        "campaign_recency": {
+          "value": 18.0,
+          "normalized": 0.2,
+          "weight": 0.15,
+          "contribution": 0.03
+        },
+        "availability": {
+          "value": 1.0,
+          "normalized": 0.5,
+          "weight": 0.1,
+          "contribution": 0.05
+        }
+      },
+      "reason": "66 A+ donors live in Yeka. About 7 are expected to come on Sunday morning. Main reasons: weekend campaigns bring more donors; 267 eligible donors in total.",
+      "status": "proposed",
+      "actual_donations": null
+    },
+    {
+      "rec_id": "c-2026-W53-A+-nifas_silk_lafto",
+      "week": "2026-W53",
+      "blood_type": "A+",
+      "area_id": "nifas_silk_lafto",
+      "suggested_date": "2027-01-03",
+      "suggested_time": "09:00",
+      "location": null,
+      "donors_registered": 64,
+      "expected_donors": 6.7,
+      "rule_score": 0.4817,
+      "method": "m2_model",
+      "factors": {
+        "donor_supply": {
+          "value": 64.0,
+          "normalized": 0.8974358974358975,
+          "weight": 0.35,
+          "contribution": 0.3141025641025641
+        },
+        "past_turnout_rate": {
+          "value": 0.092,
+          "normalized": 0.430317848410758,
+          "weight": 0.25,
+          "contribution": 0.1075794621026895
+        },
+        "engagement": {
+          "value": 0.5,
+          "normalized": 0.0,
+          "weight": 0.15,
+          "contribution": 0.0
+        },
+        "campaign_recency": {
+          "value": 16.0,
+          "normalized": 0.06666666666666667,
+          "weight": 0.15,
+          "contribution": 0.01
+        },
+        "availability": {
+          "value": 1.0,
+          "normalized": 0.5,
+          "weight": 0.1,
+          "contribution": 0.05
+        }
+      },
+      "reason": "64 A+ donors live in Nifas Silk-Lafto. About 7 are expected to come on Sunday morning. Main reasons: weekend campaigns bring more donors; 233 eligible donors in total.",
+      "status": "proposed",
+      "actual_donations": null
+    },
+    {
+      "rec_id": "c-2026-W53-O+-yeka",
+      "week": "2026-W53",
+      "blood_type": "O+",
+      "area_id": "yeka",
+      "suggested_date": "2027-01-03",
+      "suggested_time": "09:00",
+      "location": null,
+      "donors_registered": 93,
+      "expected_donors": 9.7,
+      "rule_score": 0.6041,
+      "method": "m2_model",
+      "factors": {
+        "donor_supply": {
+          "value": 93.0,
+          "normalized": 1.0,
+          "weight": 0.35,
+          "contribution": 0.35
+        },
+        "past_turnout_rate": {
+          "value": 0.0947,
+          "normalized": 0.49633251833740855,
+          "weight": 0.25,
+          "contribution": 0.12408312958435214
+        },
+        "engagement": {
+          "value": 0.5,
+          "normalized": 0.0,
+          "weight": 0.15,
+          "contribution": 0.0
+        },
+        "campaign_recency": {
+          "value": 18.0,
+          "normalized": 0.2,
+          "weight": 0.15,
+          "contribution": 0.03
+        },
+        "availability": {
+          "value": 1.0,
+          "normalized": 1.0,
+          "weight": 0.1,
+          "contribution": 0.1
+        }
+      },
+      "reason": "93 O+ donors live in Yeka. About 10 are expected to come on Sunday morning. Main reasons: many of these donors are likely to come; 93 donors there may donate now.",
+      "status": "proposed",
+      "actual_donations": null
+    },
+    {
+      "rec_id": "c-2026-W53-O+-nifas_silk_lafto",
+      "week": "2026-W53",
+      "blood_type": "O+",
+      "area_id": "nifas_silk_lafto",
+      "suggested_date": "2027-01-03",
+      "suggested_time": "09:00",
+      "location": null,
+      "donors_registered": 88,
+      "expected_donors": 8.8,
+      "rule_score": 0.5358,
+      "method": "m2_model",
+      "factors": {
+        "donor_supply": {
+          "value": 88.0,
+          "normalized": 0.9090909090909091,
+          "weight": 0.35,
+          "contribution": 0.3181818181818182
+        },
+        "past_turnout_rate": {
+          "value": 0.092,
+          "normalized": 0.430317848410758,
+          "weight": 0.25,
+          "contribution": 0.1075794621026895
+        },
+        "engagement": {
+          "value": 0.5,
+          "normalized": 0.0,
+          "weight": 0.15,
+          "contribution": 0.0
+        },
+        "campaign_recency": {
+          "value": 16.0,
+          "normalized": 0.06666666666666667,
+          "weight": 0.15,
+          "contribution": 0.01
+        },
+        "availability": {
+          "value": 1.0,
+          "normalized": 1.0,
+          "weight": 0.1,
+          "contribution": 0.1
+        }
+      },
+      "reason": "88 O+ donors live in Nifas Silk-Lafto. About 9 are expected to come on Sunday morning. Main reasons: 88 donors there may donate now; many of these donors are likely to come.",
+      "status": "proposed",
+      "actual_donations": null
+    },
+    {
+      "rec_id": "c-2026-W53-O+-kolfe_keranio",
+      "week": "2026-W53",
+      "blood_type": "O+",
+      "area_id": "kolfe_keranio",
+      "suggested_date": "2027-01-03",
+      "suggested_time": "09:00",
+      "location": null,
+      "donors_registered": 83,
+      "expected_donors": 8.5,
+      "rule_score": 0.5678,
+      "method": "m2_model",
+      "factors": {
+        "donor_supply": {
+          "value": 83.0,
+          "normalized": 0.8181818181818182,
+          "weight": 0.35,
+          "contribution": 0.2863636363636364
+        },
+        "past_turnout_rate": {
+          "value": 0.0959,
+          "normalized": 0.5256723716381418,
+          "weight": 0.25,
+          "contribution": 0.13141809290953546
+        },
+        "engagement": {
+          "value": 0.5,
+          "normalized": 0.0,
+          "weight": 0.15,
+          "contribution": 0.0
+        },
+        "campaign_recency": {
+          "value": 20.0,
+          "normalized": 0.3333333333333333,
+          "weight": 0.15,
+          "contribution": 0.049999999999999996
+        },
+        "availability": {
+          "value": 1.0,
+          "normalized": 1.0,
+          "weight": 0.1,
+          "contribution": 0.1
+        }
+      },
+      "reason": "83 O+ donors live in Kolfe Keranio. About 9 are expected to come on Sunday morning. Main reasons: weekend campaigns bring more donors; many of these donors are likely to come.",
+      "status": "proposed",
+      "actual_donations": null
+    }
+  ]
+}

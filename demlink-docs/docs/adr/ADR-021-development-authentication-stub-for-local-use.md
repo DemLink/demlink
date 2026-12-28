@@ -1,6 +1,6 @@
 # ADR-021: Development authentication stub for local use
 
-**Status**: Proposed
+**Status**: Accepted (approved by Sara, 25 December 2026)
 
 ## Context
 

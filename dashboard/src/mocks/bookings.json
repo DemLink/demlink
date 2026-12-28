@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000044",
+      "donor_id": "tg-900000000044",
+      "display_name": "Donor-0044 S.",
+      "slot_time": "2026-12-26T05:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000617",
+      "donor_id": "tg-900000000617",
+      "display_name": "Donor-0617 S.",
+      "slot_time": "2026-12-26T05:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000308",
+      "donor_id": "tg-900000000308",
+      "display_name": "Donor-0308 S.",
+      "slot_time": "2026-12-26T07:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000756",
+      "donor_id": "tg-900000000756",
+      "display_name": "Donor-0756 S.",
+      "slot_time": "2026-12-26T07:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000364",
+      "donor_id": "tg-900000000364",
+      "display_name": "Donor-0364 S.",
+      "slot_time": "2026-12-26T10:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000517",
+      "donor_id": "tg-900000000517",
+      "display_name": "Donor-0517 S.",
+      "slot_time": "2026-12-26T10:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000619",
+      "donor_id": "tg-900000000619",
+      "display_name": "Donor-0619 S.",
+      "slot_time": "2026-12-26T10:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    },
+    {
+      "booking_id": "b-r-demo7c21-tg-900000000834",
+      "donor_id": "tg-900000000834",
+      "display_name": "Donor-0834 S.",
+      "slot_time": "2026-12-26T10:00:00Z",
+      "status": "booked",
+      "role": "primary"
+    }
+  ]
+}

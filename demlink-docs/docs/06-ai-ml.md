@@ -13,7 +13,7 @@ DemLink uses three kinds of logic. Each has a fixed job.
 | Booking, roles, standby promotion, status changes | **Yes, only this** | No | No |
 | What a typed reply means | Keyword fallback and validation | No | **Interprets into a fixed schema** |
 | Wording of messages and explanations | Templates (fallback) | No | **Optional phrasing** from numbers |
-| Where to hold a campaign | **Rule-based score R** (baseline) | **M1 and M2 models** | Optional phrasing of the reason |
+| Where to hold a campaign | Rule-based score R, for comparison only | **Campaign model M2** (M1 is an input and a comparison). Staff accept or reject | Optional phrasing of the reason |
 | Next week's demand | Moving-average formula | (statistical) | No |
 | Medical acceptance of a donor | No (staff only) | No | No |
 
@@ -126,13 +126,15 @@ if 52+ weeks of history: forecast = 0.7 × forecast + 0.3 × same_week_last_year
 | **M1: show-up sum** | Expected donors = sum of show-up scores of eligible opted-in donors of the type in the area | Indirectly (uses the show-up model) | [APPROVED] (the PDF guide's method) |
 | **M2: campaign turnout model** | Poisson regression predicting donations for a candidate campaign (area, date, slot) | Yes, trained on (synthetic) campaign history | Requested by the team; design [PROPOSED] |
 
+**Who recommends:** the newest trained M2, always (ADR-022, amended on 27 December 2026). R and M1 are there for comparison and never replace it.
+
 The difference: R is a transparent formula. It ranks areas but cannot say how many donors will come, and it never improves unless people change the weights. M1 and M2 produce a number of expected donors. M2 learns from past campaign results how factors such as day of week, recency of the last campaign and past turnout affect real turnout, so it improves as results are recorded.
 
 ### 3.2 Candidate generation
 
 1. Target blood types: from the demand forecast, the types where `predicted_units − expected_supply` is largest. `expected_supply` = donations of that type in the last 4 weeks ÷ 4 ([PROPOSED] DI-13). Default: top 2 types.
 2. Candidate areas: all areas in `areas.yaml` with at least `min_donors_for_campaign` (default 5) eligible opted-in donors of the type.
-3. Candidate times: the next week's days × slots (`morning` 09:00, `afternoon` 14:00; [OPEN] OQ-12) for the M2 model; R and M1 use the best historical day and slot.
+3. Candidate times: the next week's days × slots (`morning` 09:00, `afternoon` 14:00; [OPEN] OQ-12) for the M2 model. R is calculated for the day and slot that M2 chose.
 
 ### 3.3 Method R: rule-based scoring [PROPOSED]
 
@@ -154,9 +156,9 @@ n_f = 0.5                                    otherwise
 R   = Σ_f weight_f × n_f                     (weights sum to 1; R in [0, 1])
 ```
 
-Weights, caps and the default day and slot live in `config/campaign_rules.yaml`. Day and slot for R: the slot with the highest mean past turnout in that area; if none, the configured default (placeholder Saturday 09:00, [OPEN] OQ-12).
+Weights and caps live in `config/campaign_rules.yaml`. R does not choose a day or slot. The settings `default_day` and `default_time` in that file belonged to the old ranking by R and no longer influence recommendations.
 
-Explanation: list each factor's raw value and contribution `weight × n_f`, then a sentence from the two largest contributions.
+Explanation: the dashboard lists each factor's raw value and contribution `weight × n_f` under "Compare with the rule score (not used for the ranking)".
 
 ### 3.4 Method M2: campaign turnout model [PROPOSED]
 
@@ -193,7 +195,8 @@ Explanation: list each factor's raw value and contribution `weight × n_f`, then
 | Regression metrics | MAE, mean Poisson deviance (M2 vs M1, where M1's prediction is `m1_expected × past_turnout_ratio`) |
 | Ranking metrics | For each test week, build the candidate set; **top-1 hit rate** = share of weeks where the method's first choice had the highest actual turnout; **Spearman** correlation between method score and actual turnout |
 | Compared methods | R (ranking metrics only), M1, M2 |
-| Promotion | M2 becomes the ranking method only if its top-1 hit rate ≥ R's and its MAE < M1's on the test set; otherwise R ranks and M1 supplies `expected_donors` |
+| Comparison note | `promoted` in the metrics is true if M2's top-1 hit rate ≥ R's and its MAE < M1's on the test set. It is only a quality note for staff |
+| Use | The newest model is always put in use, also when `promoted` is false |
 
 **Export**: `campaign_model.json` with `kind: "campaign"`, features, mean, scale, coef, intercept, metrics. Pure-Python inference: `exp(intercept + Σ coef_i × (x_i − mean_i) / scale_i)`.
 
@@ -201,18 +204,32 @@ Explanation: list each factor's raw value and contribution `weight × n_f`, then
 
 `services/campaigns.recommend(week)`:
 
-1. Candidate types and areas (§3.2).
-2. Compute R, M1 and (if available and promoted) M2 for every candidate.
-3. Rank by M2 if promoted, else by R.
-4. `expected_donors` = M2 prediction if available, else M1.
-5. Keep the top 3 per type. Store `method`, `rule_score`, `factors`, `reason`.
-6. The weekly learning job calls this; staff can also trigger it (`POST /campaigns/generate`).
+1. Load the newest campaign model. If there is none, or it does not fit the code, stop with "No campaign model is trained yet" and change nothing. The rules never step in.
+2. Candidate types and areas (§3.2).
+3. For every area, M2 judges each day and slot of the week and keeps the best.
+4. Rank by M2. `expected_donors` = M2 prediction. `method` = `m2_model`.
+5. Compute R for the same areas. Store it as `rule_score` and `factors`, for comparison only.
+6. Keep the top 3 per type and save them with the `reason`.
+7. The weekly learning job calls this; staff can also trigger it (`POST /campaigns/generate`).
+
+**Staff decision.** Only `bank_staff` see and decide recommendations. A proposal becomes `accepted` (with an optional place) or `rejected`; the user and the time are stored, and the decision cannot be changed. For an accepted campaign staff record the donations after the campaign day, which makes it `done` and adds a row to the training data. A new calculation replaces only `proposed` ones. The system never schedules a campaign.
 
 ### 3.6 Explanation to staff
 
-Template (LLM phrasing optional, template fallback):
+Template:
 
-"{donors_registered} {type} donors live in {area}; about {expected} are expected to come on {day} morning. Main reasons: {top factor 1}, {top factor 2}."
+"{donors_registered} {type} donors live in {area}. About {expected} are expected to come on {day} {slot}. Main reasons: {reason 1}; {reason 2}."
+
+The reasons are the features that raised the M2 prediction most. When none did, the text says "About the area:" with two facts instead, because they are not reasons of the model.
+
+### 3.7 Limits
+
+- All training and test data is simulated. The results show that the method works, not how accurate it is with real donors.
+- M2 is used even when a simpler method did better in the test. On six simulated data sets it passed the comparison in three.
+- Each test covers only about 11 weeks, and turnout is mostly chance.
+- M2 has one general effect for weekend and morning, so it often suggests the same day and time for every area.
+
+Numbers: [AI_ML_GUIDE](../developer/AI_ML_GUIDE.md) section 4.
 
 ## 4. Urgent donor recruitment
 
@@ -342,3 +359,21 @@ Never give medical advice.
 ## 6. Evaluation plan (summary)
 
 Full plan in [09-testing-strategy.md](09-testing-strategy.md). Run the same 100 simulated requests with (a) baseline ranking + fixed buffer + no exploration and (b) model ranking + learned buffer + mixed waves. Compare donors per 10 messages, time to fill, fill rate and messages per donation. For location recommendation, compare R, M1 and M2 as in §3.4.
+
+## 7. Details settled while building
+
+**Show-up model.** Training leaves out donors who said yes but were never needed (standby), invitations that were not delivered, and requests that did not complete. Their labels would be wrong or unknown.
+
+**Learned buffer.** Cancelled bookings do not count, because the standby list already covers them.
+
+**Campaigns**
+
+- Eligibility for a campaign uses all rules except the 7-day contact pause and the "already contacted" rule, which only concern one request.
+- A type is recommended only with a positive expected shortage and at least one area with enough donors.
+- M1 alone assumes a personal invitation and promises too much. In the training comparison it is therefore multiplied by the turnout ratio of past campaigns.
+- Day and time are the ones for which M2 predicts the most donations. The earliest wins a tie.
+- `model-rollback --kind campaign` returns only to a version that passed the comparison. It is used until the next training.
+- Accepted, rejected and completed recommendations stay when the week is calculated again.
+- A result can be saved only after the campaign date.
+
+**Measured results** are in [AI_ML_GUIDE](../developer/AI_ML_GUIDE.md). In short: the show-up model beats the distance baseline in every run, and the campaign model M2 found the best area a little more often than the rules, but not in every run. It makes all recommendations either way.

@@ -1,0 +1,26 @@
+# Settings for the SAM CLI. No secrets and no account IDs here.
+# Region: open question OQ-13. Set AWS_REGION, or add `region = "..."` below once it is chosen.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "demlink-dev"
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+resolve_image_repos = true
+confirm_changeset = true
+parameter_overrides = "Stage=dev"
+
+[demo.global.parameters]
+stack_name = "demlink-demo"
+
+[demo.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+resolve_image_repos = true
+confirm_changeset = true
+parameter_overrides = "Stage=demo"

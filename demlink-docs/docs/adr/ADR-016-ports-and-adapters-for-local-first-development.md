@@ -1,6 +1,6 @@
 # ADR-016: Ports and adapters for local-first development
 
-**Status**: Proposed
+**Status**: Accepted (approved by Sara, 25 December 2026)
 
 ## Context
 

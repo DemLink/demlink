@@ -1,0 +1,20 @@
+# Donation campaign recommendations (docs/06-ai-ml.md section 3, ADR-022).
+
+# Weights of the rule-based score. They must add up to 1.
+weights:
+  donor_supply: 0.35         # eligible donors of the type in the area
+  past_turnout_rate: 0.25    # donations per eligible donor at past campaigns
+  engagement: 0.15           # how often these donors said yes
+  campaign_recency: 0.15     # days since the last campaign in the area
+  availability: 0.10         # share of donors not contacted recently
+
+recency_cap_days: 90
+availability_window_days: 14
+min_donors_for_campaign: 5
+top_n: 3                     # recommendations per blood type
+target_types_count: 2        # blood types per week
+
+# Used while an area has no campaign history (OQ-12).
+default_day: saturday
+default_time: "09:00"
+slots: {morning: "09:00", afternoon: "14:00"}

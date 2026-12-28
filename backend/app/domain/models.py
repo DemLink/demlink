@@ -83,6 +83,7 @@ class BloodRequest(BaseModel):
     approved_at: datetime | None = None
     cancelled_by: str | None = None
     cancelled_at: datetime | None = None
+    cancel_reason: str | None = None
     version: int = Field(default=0, ge=0)
     created_at: datetime | None = None
     updated_at: datetime | None = None
@@ -181,6 +182,7 @@ class CampaignRecommendation(BaseModel):
     rule_score: float = Field(ge=0.0, le=1.0)
     method: RecommendationMethod
     factors: dict[str, Any] = Field(default_factory=dict)
+    features: dict[str, float] = Field(default_factory=dict)  # snapshot for later training
     reason: str
     status: RecommendationStatus = RecommendationStatus.PROPOSED
     actual_donations: int | None = None
@@ -224,11 +226,24 @@ class Interpretation(BaseModel):
     """Validated structured interpretation of a donor's free-text reply."""
 
     intent: Literal["yes", "no", "later", "unclear"]
-    preferred_time: str | None = None
+    preferred_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     time_qualifier: Literal["after", "before", "at"] | None = None
     language: Literal["am", "en", "mixed", "unknown"]
     confidence: float = Field(ge=0.0, le=1.0)
     source: Literal["llm", "keywords", "fallback_unclear"]
+
+    @model_validator(mode="after")
+    def _drop_qualifier_without_time(self) -> "Interpretation":
+        if self.preferred_time is None:
+            self.time_qualifier = None
+        return self
+
+    @property
+    def time_note(self) -> str | None:
+        """Readable time preference, for example ``after 14:00``."""
+        if self.preferred_time is None:
+            return None
+        return f"{self.time_qualifier or 'at'} {self.preferred_time}"
 
 
 class StaffUser(BaseModel):
@@ -248,9 +263,7 @@ class Button(BaseModel):
     @classmethod
     def _check_callback_bytes(cls, value: str) -> str:
         if len(value.encode("utf-8")) > MAX_CALLBACK_DATA_BYTES:
-            raise ValueError(
-                f"Button callback data exceeds {MAX_CALLBACK_DATA_BYTES} UTF-8 bytes"
-            )
+            raise ValueError(f"Button callback data exceeds {MAX_CALLBACK_DATA_BYTES} UTF-8 bytes")
         return value
 
 

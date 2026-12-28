@@ -97,7 +97,7 @@ IDs are referenced by slices and tests. "Status" refers to the requirement, not 
 | FR-RCT-06 | When fewer than 3 hours remain and the target is not met, the request becomes `Escalated` and staff are notified. | [APPROVED] |
 | FR-RCT-07 | When no candidates remain, the agent widens the area one step; if already widest, it notifies staff. | [APPROVED]; definition of "one step" is [OPEN] (OQ-09) |
 | FR-RCT-08 | When confirmations reach the target, the first confirmations become primary donors and later Yes answers become standby donors. | [APPROVED] |
-| FR-RCT-09 | The evening before the deadline, primary donors are asked to reconfirm. A No, or no answer within the reconfirmation window, cancels the booking and promotes the best standby donor. | [APPROVED]; window length and "evening" time are [OPEN] (OQ-10) |
+| FR-RCT-09 | The evening before the deadline, primary donors are asked to reconfirm. A No cancels the booking and promotes the best standby donor. No answer keeps the booking, and staff are told who to call. | [APPROVED]; changed for silent donors by OQ-10 (25 December 2026) |
 | FR-RCT-10 | Each agent decision is logged with a one-sentence explanation visible to staff. | [APPROVED] |
 
 ### 6.4 Donor responses (FR-RSP)
@@ -126,9 +126,9 @@ IDs are referenced by slices and tests. "Status" refers to the requirement, not 
 | ID | Requirement | Status |
 | --- | --- | --- |
 | FR-LOC-01 | The system recommends the top 3 areas, with day, time and reason, for campaigns for blood types likely to run short. | [APPROVED] |
-| FR-LOC-02 | Approved method M1: expected donors per area = sum of the show-up scores of eligible, opted-in donors of the needed type. | [APPROVED] |
-| FR-LOC-03 | A rule-based scoring method R with normalised, weighted factors exists as a baseline and cold-start method. | Requested by the team; factors and weights are [PROPOSED] |
-| FR-LOC-04 | A trained campaign-turnout model M2, trained on synthetic campaigns, predicts donations per candidate campaign and is compared with R and M1. | Requested by the team; design [PROPOSED] |
+| FR-LOC-02 | Approved method M1: expected donors per area = sum of the show-up scores of eligible, opted-in donors of the needed type. It is an input of M2 and a comparison; the number that staff see comes from M2. | [APPROVED]; changed by Sara on 27 December 2026 (ADR-022) |
+| FR-LOC-03 | A rule-based scoring method R with normalised, weighted factors exists as a baseline for comparison. It never replaces M2. | Requested by the team; changed by Sara on 27 December 2026 (ADR-022) |
+| FR-LOC-04 | A trained campaign-turnout model M2, trained on synthetic campaigns, predicts donations per candidate campaign and is compared with R and M1. The newest trained M2 makes all recommendations; without one, the system says that no model is trained. | Requested by the team; changed by Sara on 27 December 2026 (ADR-022) |
 | FR-LOC-05 | Staff accept or reject recommendations and later record actual donations; results feed learning. | [APPROVED] |
 | FR-LOC-06 | Each recommendation shows a plain-language explanation of its main factors. | [APPROVED] |
 

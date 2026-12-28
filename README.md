@@ -10,10 +10,10 @@ DemLink helps blood banks respond faster to urgent shortages by registering dono
 
 ## Main Features
 
-- **Donor channel (Telegram bot)**: Guided English/Amharic registration with consent, Yes/No + time-slot replies, reconfirmation, and immediate `/stop` / `/start` opt-out control.
+- **Donor channel (Telegram bot)**: Guided registration with consent (English; Amharic texts are still to be written), Yes/No + time-slot replies, reconfirmation, and immediate `/stop` / `/start` opt-out control.
 - **Urgent donor recruitment**: Rules-first filtering, ML show-up ranking, mixed recruitment waves (exploit + explore), safety buffer, standby promotion, and staff approval for urgent first waves.
 - **Response interpretation**: Buttons-first UX; typed replies interpreted by an LLM into a validated schema with keyword fallback and staff review for unclear messages.
-- **Donation location recommendation**: Weekly campaign recommendations comparing a rule-based baseline (`R`), show-up score sum (`M1`), and a Poisson turnout model (`M2`).
+- **Donation location recommendation**: Weekly campaign recommendations by a trained Poisson turnout model (`M2`), which staff accept or reject. A rule-based score (`R`) and the show-up score sum (`M1`) serve as comparison only.
 - **Continuous learning**: Weekly retraining of the show-up model, learned buffer calculation, and demand forecasting.
 - **Staff dashboard**: React web interface for creating requests, approving waves, resolving unclear replies, recording outcomes, and reviewing recommendations and model metrics.
 
@@ -31,100 +31,57 @@ DemLink uses a **local-first, ports-and-adapters** architecture:
 
 ## Technology Stack
 
-| Area | Stack |
-| --- | --- |
-| Backend | Python 3.12, FastAPI, Mangum, Pydantic, PyYAML, Requests, PyJWT |
-| Local storage & dev | SQLite (stdlib `sqlite3`), Uvicorn, HTTPX, Pytest |
-| ML (training only) | Pandas, scikit-learn, Matplotlib (exported to JSON for pure-Python inference) |
-| Frontend (planned, S13+) | React, Vite, AWS Amplify Auth |
-| Cloud (planned, S17+) | AWS Lambda, Function URLs, DynamoDB, S3, CloudFront, Cognito, EventBridge Scheduler, Bedrock, SSM, CloudWatch, SAM, GitHub Actions |
+Python 3.12, FastAPI, Pydantic and SQLite in the backend. React 18 and Vite in the dashboard. scikit-learn for training only. AWS Lambda, DynamoDB, EventBridge Scheduler, Cognito, S3, CloudFront and Bedrock in the cloud, described in one SAM template. Reasons: [TECH_STACK](demlink-docs/developer/TECH_STACK.md).
+
+---
+
+## Status
+
+The complete system runs and is tested locally. The AWS part is written and tested offline, but **not deployed yet**. Details, evidence and known limits: [IMPLEMENTATION_STATUS](demlink-docs/developer/IMPLEMENTATION_STATUS.md).
+
+---
+
+## Quick Start
+
+Needs Python 3.12 and Node.js 20.19 or newer. Windows PowerShell:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt -r requirements-dev.txt -r learning/requirements.txt
+python -m pytest -q
+
+python -m app.cli init-db
+python -m app.cli seed --donors 2000 --requests 200 --seed 42
+python -m app.cli train-showup
+python -m app.cli simulate-request --blood-type A+ --units 4 --urgency urgent --auto-approve
+```
+
+The last command plays a whole request with simulated donors. How to start the API, the agent, the dashboard and the bot: [SETUP_AND_RUN](demlink-docs/developer/SETUP_AND_RUN.md). A guided tour: [demo on one laptop](demlink-docs/docs/demo-local.md).
 
 ---
 
 ## Repository Structure
 
 ```text
-.
-├── README.md                    # This overview
-├── .gitignore
-├── backend/
-│   ├── .env.example             # Placeholder environment variables
-│   ├── pytest.ini               # Pytest configuration and markers
-│   ├── requirements.txt         # Runtime dependencies
-│   ├── requirements-dev.txt     # Dev/test dependencies
-│   ├── config/                  # YAML rules and placeholder areas/centres
-│   ├── app/
-│   │   ├── config.py            # Typed Settings loaded from env
-│   │   ├── container.py         # Dependency wiring (only place importing adapters)
-│   │   ├── cli.py               # Local dev & ML CLI
-│   │   ├── domain/              # Enums, Pydantic models, domain errors
-│   │   ├── ports/               # Protocol interfaces for core dependencies
-│   │   ├── adapters/            # Local, Telegram, and AWS implementations
-│   │   ├── services/            # Core business logic (S03+)
-│   │   ├── agent/               # Agent policy and tools (S11+)
-│   │   ├── ml/                  # Feature building and pure-Python inference (S07+)
-│   │   ├── api/                 # Staff FastAPI endpoints (S06+)
-│   │   └── bot/                 # Telegram webhook and router (S05+)
-│   └── tests/
-│       ├── unit/                # Fast offline unit & architecture tests
-│       └── integration/         # Shared repository contract suite & SQLite tests
-└── demlink-docs/                # Full technical documentation, ADRs, diagrams, slices
+backend/        API, bot, agent, services, simulator, model training, tests
+dashboard/      React dashboard for staff
+demlink-docs/   design documents, decisions, developer documents
+template.yaml   all AWS resources
+scripts/        packaging for AWS Lambda
+.github/        tests and deployment
 ```
-
----
-
-## Local Development Setup
-
-Requires **Python 3.12**.
-
-```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt -r requirements-dev.txt
-```
-
-Copy `backend/.env.example` to `backend/.env` if you want to override local defaults.
-
-### Initialize or Reset the Database
-
-```powershell
-# Idempotent — safe to run repeatedly
-python -m app.cli init-db
-
-# Deletes and recreates the local SQLite database
-python -m app.cli reset-db --yes
-```
-
-### Run Tests
-
-```powershell
-python -m pytest -q
-```
-
-Tests requiring real external services (Telegram, AWS, Bedrock) are marked `@pytest.mark.external` and skipped by default.
-
-### Other CLI Commands
-
-Run `python -m app.cli --help` to see all 14 commands. Commands belonging to upcoming slices print their target slice and exit with code `2`.
 
 ---
 
 ## Documentation
 
-Detailed specifications live in [`demlink-docs/`](demlink-docs/README.md):
-
-- [Agent & Contributor Rules](demlink-docs/AGENTS.md)
-- [Overview & Requirements](demlink-docs/docs/01-overview-and-requirements.md)
-- [System Architecture](demlink-docs/docs/02-architecture.md)
-- [Database Design](demlink-docs/docs/04-database.md)
-- [API Specification](demlink-docs/docs/05-api-spec.md)
-- [AI/ML Architecture](demlink-docs/docs/06-ai-ml.md)
-- [Agent Design](demlink-docs/docs/07-agent.md)
-- [Implementation Roadmap](demlink-docs/docs/12-roadmap.md)
-- [Open Questions & Design Issues](demlink-docs/docs/13-open-questions.md)
-- [Implementation Slices (S01–S20)](demlink-docs/docs/slices/README.md)
-- [Architecture Decision Records](demlink-docs/docs/adr/README.md)
+| For | Read |
+| --- | --- |
+| Understanding the system | [Overview](demlink-docs/developer/SYSTEM_OVERVIEW.md), [workflow](demlink-docs/developer/SYSTEM_WORKFLOW.md), [data flow](demlink-docs/developer/DATA_FLOW.md), [AI and ML](demlink-docs/developer/AI_ML_GUIDE.md) |
+| Working on the code | [Codebase guide](demlink-docs/developer/CODEBASE_GUIDE.md), [testing](demlink-docs/developer/TESTING_GUIDE.md), [rules for contributors](demlink-docs/AGENTS.md) |
+| The design and its reasons | [Design documents](demlink-docs/README.md), [decisions](demlink-docs/docs/adr/README.md), [open questions](demlink-docs/docs/13-open-questions.md) |
 
 ---
 
@@ -135,4 +92,4 @@ Detailed specifications live in [`demlink-docs/`](demlink-docs/README.md):
 3. Keep core logic independent of cloud SDKs, web frameworks, and concrete adapters.
 4. Keep modules small, cohesive, and single-responsibility with docstrings on public classes/functions.
 5. Never commit `.env`, secrets, `.venv/`, local SQLite files, or real personal donor data.
-6. Run `python -m pytest -q` and report real output before committing.
+6. Run `python -m pytest -q` and report real output before committing. Update [IMPLEMENTATION_STATUS](demlink-docs/developer/IMPLEMENTATION_STATUS.md) when the state changes.
