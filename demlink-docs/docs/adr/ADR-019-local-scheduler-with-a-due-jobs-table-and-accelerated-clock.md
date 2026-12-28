@@ -1,6 +1,6 @@
 # ADR-019: Local scheduler with a due-jobs table and accelerated clock
 
-**Status**: Proposed
+**Status**: Accepted (approved by Sara, 25 December 2026)
 
 ## Context
 

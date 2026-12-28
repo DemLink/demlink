@@ -39,10 +39,10 @@ git clone <repo-url> demlink && cd demlink
 cd backend
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements.txt -r requirements-dev.txt -r learning/requirements.txt
 cp .env.example .env                 # edit values if needed
 python -m app.cli init-db            # creates var/demlink.db with all tables
-python -m app.cli seed --donors 500 --requests 200 --seed 42
+python -m app.cli seed --donors 2000 --requests 200 --seed 42
 pytest -q
 ```
 
@@ -72,10 +72,7 @@ TELEGRAM_BOT_TOKEN=replace-me
 TELEGRAM_WEBHOOK_SECRET=replace-me
 
 # --- AWS (only from S17) ---
-AWS_REGION=replace-me
-BEDROCK_MODEL_ID=replace-me
-USER_POOL_ID=
-USER_POOL_CLIENT_ID=
+# see backend/.env.example, which is the complete and current list
 ```
 
 Rules: `.env` is git-ignored; never commit real values; `container.py` refuses `AUTH_MODE=dev` unless `STAGE=local`.
@@ -95,8 +92,8 @@ VITE_USER_POOL_CLIENT_ID=
 | Command | Effect |
 | --- | --- |
 | `python -m app.cli init-db` | Create tables (idempotent) |
-| `python -m app.cli reset-db` | Delete and re-create `var/demlink.db` (asks for confirmation; `--yes` to skip) |
-| `python -m app.cli seed --donors 500 --requests 200 --seed 42` | Simulated donors (registered, opted in) and finished past requests with contacts, bookings and outcomes; writes `var/history.csv` |
+| `python -m app.cli reset-db` | Delete and re-create the database in `SQLITE_PATH`, by default `var/demlink.db` (asks for confirmation; `--yes` to skip). **Never use it on a database with real Telegram registrations.** For demos use the [separate database](demo-local.md) |
+| `python -m app.cli seed --donors 2000 --requests 200 --seed 42` | Simulated donors (registered, opted in) and finished past requests with contacts, bookings and outcomes; writes `var/history.csv` |
 | `python -m app.cli seed-campaigns --campaigns 400 --seed 42` | Simulated campaign history; writes `var/campaigns.csv` |
 | `python -m app.cli add-test-donor --chat-id <your id> --blood-type O-` | Registers you (real chat ID) so you receive wave messages from your dev bot |
 
@@ -131,10 +128,13 @@ Polling note: Telegram delivers updates either by webhook or by `getUpdates`, ne
 | `python -m app.cli tick` | Run due scheduled jobs once |
 | `python -m app.cli simulate-request --blood-type O- --units 4 --urgency urgent` | Run a request end to end with simulated donors answering automatically |
 | `python -m app.cli train-showup` | Train the show-up model from `var/history.csv` and save it to `var/models/` |
-| `python -m app.cli train-campaign` | Train the campaign model |
+| `python -m app.cli train-campaign` | Train the campaign model and put it in use. Prints the comparison with the rules |
 | `python -m app.cli learn` | Run the full weekly learning job locally |
-| `python -m app.cli recommend --week 2027-W02` | Generate location recommendations |
-| `python -m learning.evaluate --policy baseline` / `--policy model` | Evaluation runs |
+| `python -m app.cli recommend --week 2027-W02` | Generate location recommendations. Needs a trained campaign model |
+| `python -m learning.evaluate --requests 100 --seed 7` | Compare the recruiting policies |
+| `python -m learning.eval_classifier` | Check how well typed replies are understood |
+| `python -m app.cli model-rollback --kind showup` | Go back to the previous model |
+| `python -m app.cli run-scheduler --simulate-donors` | Scheduler, and the seeded donors answer by themselves |
 
 ## 8. Replacing local adapters with AWS later
 

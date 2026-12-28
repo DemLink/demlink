@@ -137,7 +137,7 @@ backend/
     areas.yaml                areas, coordinates, adjacency       [OPEN] values (OQ-08)
     centres.yaml              centres and donation time slots     [OPEN] values (OQ-11)
     recruitment.yaml          waves, waits, exploration share      [APPROVED]/[PROPOSED] values
-    campaign_rules.yaml       rule-based location factors/weights  [PROPOSED] values
+    campaign_rules.yaml       rule score for comparison: factors/weights
   app/
     config.py                 Settings from environment variables
     container.py              builds adapters from settings (the only wiring place)
@@ -210,11 +210,11 @@ Logic type: **B** = business logic (deterministic), **ML** = traditional machine
 | Agent policy and tools | Drive a request to its goal; log decisions | wake_up(request_id, step, token) | Tool calls, schedules, decisions | All services, Scheduler | All | Requests, Contacts, AgentDecisions | Any tool error is logged; the agent re-schedules a check (retry with back-off), never leaves a request without a pending check unless terminal | B |
 | Explanations service | One-sentence explanations from numbers | Decision facts | Text | LLMClient | - | - | Template sentence if LLM fails | LLM + B |
 | Show-up predictor (`ml/predict.py`) | Score a donor-request pair from model JSON | Feature dict | Probability 0..1 | ModelStore | Model JSON | - | Missing or invalid model: baseline score and flag `model_version = "baseline"` | ML |
-| Campaign service | Location recommendations (R, M1, M2) with explanations | Blood types, week | Recommendations | Ranking, Campaign model, Forecasting | Donors, Campaigns, Forecasts | CampaignRecommendations | Missing M2 model: rank by R | B + ML |
+| Campaign service | Location recommendations by the newest M2, with R for comparison, explanations and staff decisions | Blood types, week | Recommendations | Ranking, Campaign model, Forecasting | Donors, Campaigns, Forecasts | CampaignRecommendations | Missing M2 model: no recommendations, error "No campaign model is trained yet" | B + ML |
 | Forecasting service | Weekly demand forecast per blood type | Weekly usage history | Forecast rows | Repositories | Requests, Bookings | DemandForecasts | Too little history: moving average of what exists, flagged | B (statistical) |
 | Staff API (`api/main.py`) | HTTP endpoints for the dashboard; auth and roles | HTTPS JSON + token | JSON | Services, Agent trigger | All via services | Via services | Maps domain errors to HTTP codes | I + thin B |
 | Dashboard | Staff UI | User actions | API calls | Staff API, Cognito (or dev auth) | - | - | Shows API error messages; retries polling | Presentation |
-| Learning job (`learning/job.py`) | Weekly retrain, learned buffer, forecasts, campaign refresh | Schedule | New model versions, metrics | Repositories, ModelStore, Campaign service | Contacts, Bookings, Donors, Campaigns | ModelStore, DemandForecasts, CampaignRecommendations, metrics | Keeps previous model; logs reason | ML + B |
+| Learning job (`learning/job.py`) | Weekly retrain, learned buffer, forecasts, campaign refresh | Schedule | New model versions, metrics | Repositories, ModelStore, Campaign service | Contacts, Bookings, Donors, Campaigns | ModelStore, DemandForecasts, CampaignRecommendations, metrics | Training fails: keeps the previous model, logs the reason | ML + B |
 | Simulator | Synthetic donors, request histories, campaigns | Seed, sizes | Seed data, CSV files | Repositories (seed) | - | All tables (seed), CSV | Deterministic with a seed | Offline |
 
 ## 5. Ports (interfaces) [PROPOSED]

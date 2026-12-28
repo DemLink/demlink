@@ -37,7 +37,7 @@ docs/manual-tests/dashboard-ops.md
 1. ApproveWave: table of proposed donors (display name, area, score as %, kind, top reasons), expected total, Approve and Cancel buttons; after approve navigate to detail.
 2. UnclearReplies: list with reply text and interpretation; buttons "Count as Yes" / "Count as No"; remove the row on success.
 3. RecordOutcomes: bookings of a request with status and buttons Donated / Deferred / No-show (confirm dialog); show request Completed message when done.
-4. Campaigns: list grouped by week and blood type: area, date, time, expected donors, method badge (rule / model), reason, expandable factor breakdown; Accept (with optional location input) / Reject; for accepted, "Record result" with a number input; "Generate now" button.
+4. Campaigns: list grouped by week and blood type: area, date, time, expected donors, method badge (new ones always "Ranked by model"), reason, expandable rule score for comparison; the notice "No campaign model is trained yet" when there is none; Accept (with optional location input) / Reject; for accepted, "Record result" with a number input; "Generate now" button.
 5. Model: as in scope; label all metrics "simulated data".
 6. Disable buttons while a call is in flight; show API errors.
 
@@ -50,7 +50,7 @@ docs/manual-tests/dashboard-ops.md
 1. An urgent request can be approved from the UI and moves to Recruiting.
 2. An unclear reply resolved as Yes disappears and the donor receives slot buttons (visible in the fake donor CLI).
 3. Recording all outcomes marks the request Completed in the UI.
-4. Campaign accept, reject and result recording work; method badge and factor breakdown are shown.
+4. Campaign accept, reject and result recording work; method badge and rule score for comparison are shown; without a model the notice is shown.
 5. The model page shows metrics and the AUC chart; Retrain now (demo mode) updates the version after completion.
 6. hospital_staff do not see these pages.
 7. `npm run build` passes.

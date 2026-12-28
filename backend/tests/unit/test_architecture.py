@@ -18,7 +18,17 @@ def _iter_core_files() -> list[Path]:
         target = APP_ROOT / folder
         if target.exists():
             files.extend(target.rglob("*.py"))
-    for single in (APP_ROOT / "rules.py", APP_ROOT / "ml" / "predict.py"):
+    for single in (
+        APP_ROOT / "rules.py",
+        APP_ROOT / "deps.py",
+        APP_ROOT / "ml" / "predict.py",
+        APP_ROOT / "ml" / "features.py",
+        APP_ROOT / "ml" / "dataset.py",
+        APP_ROOT / "ml" / "campaign_model.py",
+        APP_ROOT / "campaign_config.py",
+        APP_ROOT / "recruitment_config.py",
+        APP_ROOT / "localtime.py",
+    ):
         if single.exists():
             files.append(single)
     return sorted(files)

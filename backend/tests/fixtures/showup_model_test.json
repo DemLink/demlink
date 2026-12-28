@@ -1,0 +1,310 @@
+{
+ "note": "Reference values from scikit-learn predict_proba on simulated rows.",
+ "model": {
+  "kind": "showup",
+  "version": "showup-test",
+  "features": [
+   "distance_km",
+   "past_donations",
+   "past_yes_rate",
+   "past_no_show_rate",
+   "days_since_last_contact",
+   "is_urgent",
+   "is_morning",
+   "age"
+  ],
+  "mean": [
+   5.450848540820095,
+   2.406353897303288,
+   0.5773316586627263,
+   0.12322530476542297,
+   95.99232360546729,
+   0.2818618396749169,
+   0.49094939046915403,
+   39.52715182859254
+  ],
+  "scale": [
+   3.051786689424283,
+   2.0107772715228416,
+   0.3120106735910556,
+   0.2659510147188858,
+   125.84987068817047,
+   0.44990637138185574,
+   0.49991807975619384,
+   11.707788609577822
+  ],
+  "weights": [
+   -0.29124074479765505,
+   0.16756357658508397,
+   0.18892570042808218,
+   0.04164656253467293,
+   0.08867070943343304,
+   0.14200944338509583,
+   -0.03761470851825088,
+   0.04223100092161008
+  ],
+  "bias": -1.051470607998964
+ },
+ "rows": [
+  {
+   "features": {
+    "distance_km": 6.083,
+    "past_donations": 5.0,
+    "past_yes_rate": 0.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 12.74,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 42.0
+   },
+   "probability": 0.2032174658250397
+  },
+  {
+   "features": {
+    "distance_km": 6.083,
+    "past_donations": 7.0,
+    "past_yes_rate": 0.3333,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 111.16,
+    "is_urgent": 0.0,
+    "is_morning": 1.0,
+    "age": 54.0
+   },
+   "probability": 0.2767910196949782
+  },
+  {
+   "features": {
+    "distance_km": 9.434,
+    "past_donations": 1.0,
+    "past_yes_rate": 1.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 133.14,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 57.0
+   },
+   "probability": 0.2184052554146726
+  },
+  {
+   "features": {
+    "distance_km": 9.434,
+    "past_donations": 1.0,
+    "past_yes_rate": 0.5,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 365.0,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 53.0
+   },
+   "probability": 0.19328498243378447
+  },
+  {
+   "features": {
+    "distance_km": 0.0,
+    "past_donations": 4.0,
+    "past_yes_rate": 0.6,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 14.22,
+    "is_urgent": 0.0,
+    "is_morning": 1.0,
+    "age": 44.0
+   },
+   "probability": 0.3605913779664478
+  },
+  {
+   "features": {
+    "distance_km": 5.099,
+    "past_donations": 1.0,
+    "past_yes_rate": 0.8889,
+    "past_no_show_rate": 0.3333,
+    "days_since_last_contact": 7.87,
+    "is_urgent": 1.0,
+    "is_morning": 1.0,
+    "age": 29.0
+   },
+   "probability": 0.3046563370089494
+  },
+  {
+   "features": {
+    "distance_km": 0.0,
+    "past_donations": 4.0,
+    "past_yes_rate": 1.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 96.75,
+    "is_urgent": 1.0,
+    "is_morning": 0.0,
+    "age": 20.0
+   },
+   "probability": 0.5079664064674441
+  },
+  {
+   "features": {
+    "distance_km": 4.924,
+    "past_donations": 5.0,
+    "past_yes_rate": 0.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 51.09,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 57.0
+   },
+   "probability": 0.23602962644767053
+  },
+  {
+   "features": {
+    "distance_km": 0.0,
+    "past_donations": 2.0,
+    "past_yes_rate": 0.8,
+    "past_no_show_rate": 0.3333,
+    "days_since_last_contact": 9.67,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 42.0
+   },
+   "probability": 0.37722419454915107
+  },
+  {
+   "features": {
+    "distance_km": 6.083,
+    "past_donations": 6.0,
+    "past_yes_rate": 0.8,
+    "past_no_show_rate": 0.75,
+    "days_since_last_contact": 15.9,
+    "is_urgent": 0.0,
+    "is_morning": 1.0,
+    "age": 52.0
+   },
+   "probability": 0.327819807075371
+  },
+  {
+   "features": {
+    "distance_km": 0.0,
+    "past_donations": 6.0,
+    "past_yes_rate": 1.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 11.95,
+    "is_urgent": 1.0,
+    "is_morning": 0.0,
+    "age": 58.0
+   },
+   "probability": 0.568529751170023
+  },
+  {
+   "features": {
+    "distance_km": 8.139,
+    "past_donations": 3.0,
+    "past_yes_rate": 0.5,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 365.0,
+    "is_urgent": 0.0,
+    "is_morning": 1.0,
+    "age": 58.0
+   },
+   "probability": 0.23223033804212193
+  },
+  {
+   "features": {
+    "distance_km": 5.099,
+    "past_donations": 6.0,
+    "past_yes_rate": 0.4,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 15.9,
+    "is_urgent": 0.0,
+    "is_morning": 1.0,
+    "age": 39.0
+   },
+   "probability": 0.26294864235844273
+  },
+  {
+   "features": {
+    "distance_km": 6.708,
+    "past_donations": 4.0,
+    "past_yes_rate": 0.6,
+    "past_no_show_rate": 0.3333,
+    "days_since_last_contact": 91.2,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 58.0
+   },
+   "probability": 0.27273510786919675
+  },
+  {
+   "features": {
+    "distance_km": 0.0,
+    "past_donations": 2.0,
+    "past_yes_rate": 0.5,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 25.9,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 53.0
+   },
+   "probability": 0.33535132547030494
+  },
+  {
+   "features": {
+    "distance_km": 6.083,
+    "past_donations": 0.0,
+    "past_yes_rate": 0.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 24.89,
+    "is_urgent": 1.0,
+    "is_morning": 1.0,
+    "age": 42.0
+   },
+   "probability": 0.17740806021959596
+  },
+  {
+   "features": {
+    "distance_km": 5.099,
+    "past_donations": 4.0,
+    "past_yes_rate": 0.6667,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 123.84,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 22.0
+   },
+   "probability": 0.279709798181256
+  },
+  {
+   "features": {
+    "distance_km": 5.099,
+    "past_donations": 3.0,
+    "past_yes_rate": 1.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 7.97,
+    "is_urgent": 0.0,
+    "is_morning": 1.0,
+    "age": 42.0
+   },
+   "probability": 0.2865586816249372
+  },
+  {
+   "features": {
+    "distance_km": 6.083,
+    "past_donations": 6.0,
+    "past_yes_rate": 0.5,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 25.05,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 38.0
+   },
+   "probability": 0.2717083741296255
+  },
+  {
+   "features": {
+    "distance_km": 5.099,
+    "past_donations": 6.0,
+    "past_yes_rate": 1.0,
+    "past_no_show_rate": 0.0,
+    "days_since_last_contact": 8.07,
+    "is_urgent": 0.0,
+    "is_morning": 0.0,
+    "age": 29.0
+   },
+   "probability": 0.34666331646701576
+  }
+ ]
+}

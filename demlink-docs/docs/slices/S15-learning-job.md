@@ -4,7 +4,7 @@
 
 ## 1. Objective and expected outcome
 
-Implement the weekly learning job that exports finished data, retrains the show-up and campaign models with the promotion rules, recomputes the learned buffer, updates demand forecasts and refreshes recommendations; plus the model metrics and retrain endpoints. When done, `python -m app.cli learn` runs the whole job locally and request creation uses the learned buffer when enough data exists.
+Implement the weekly learning job that exports finished data, retrains the show-up model (with its promotion rule) and the campaign model (always used), recomputes the learned buffer, updates demand forecasts and refreshes recommendations; plus the model metrics and retrain endpoints. When done, `python -m app.cli learn` runs the whole job locally and request creation uses the learned buffer when enough data exists.
 
 ## 2. Scope
 
@@ -40,10 +40,10 @@ tests/unit/test_forecasting.py  tests/unit/test_learned_buffer.py  tests/integra
 
 1. Export: finished contacts (request Completed or Cancelled after outcomes) joined with bookings → DataFrame with stored features and label.
 2. Train show-up (S10 function) with promotion; record metrics.
-3. Train campaign model (S12 function) with promotion, if ≥ 50 campaigns exist; else skip with reason.
+3. Train campaign model (S12 function) and always put it in use, if ≥ 50 campaigns exist; else skip with reason.
 4. Learned buffer per centre × urgency: confirmed primaries and donated counts over finished requests; apply 06 §2.9 rule (min 20 confirmations, clamp 1.2 to 2.5); save JSON `{centre: {urgency: value}}` with counts.
 5. Forecast: weekly units for the last 52 weeks; next week's forecast per type and centre; save rows; also fill `actual_units` for past weeks.
-6. Recommendations for next week via `campaigns.recommend`.
+6. Recommendations for next week via `campaigns.recommend`; without a campaign model skip with the reason "No campaign model is trained yet".
 7. `LearningReport`: what was trained, promoted or skipped (with reasons), metrics, buffer values, forecast count, recommendation count; saved to `var/reports/learning-<timestamp>.json` locally (S3 on AWS via ModelStore `kind: report`).
 8. Endpoints: metrics compose the model store history; retrain runs the job (synchronously locally) only when `DEMO_MODE=true`.
 
@@ -62,7 +62,7 @@ class LearningReport(BaseModel):
 ## 9. Acceptance criteria
 
 1. `learn` completes on seeded data and writes a report.
-2. A model is promoted only under the rules; otherwise the report says why.
+2. A show-up model is put in use only under its promotion rule. The campaign model is always put in use; the report says whether it passed the comparison (ADR-022).
 3. Learned buffer used for new requests only with ≥ 20 confirmations; otherwise YAML values; values clamped.
 4. Forecast formula reproduces a hand example (4-week mean; seasonal blend when 52 weeks exist).
 5. `/model/metrics` returns the 05 shape; `/model/retrain` returns 403 when not in demo mode.

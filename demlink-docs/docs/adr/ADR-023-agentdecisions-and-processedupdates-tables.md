@@ -1,6 +1,6 @@
 # ADR-023: AgentDecisions and ProcessedUpdates tables
 
-**Status**: Proposed
+**Status**: Accepted (approved by Sara, 25 December 2026)
 
 ## Context
 

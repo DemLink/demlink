@@ -81,6 +81,7 @@ CSV columns: `request_id,donor_id,sent_at,distance_km,past_donations,past_yes_ra
 ## 11. Commands
 
 ```bash
+# Deletes the whole database. Never run it on one with real Telegram registrations.
 python -m app.cli reset-db --yes && python -m app.cli init-db
 python -m app.cli seed --donors 500 --requests 200 --seed 42
 head -3 var/history.csv

@@ -153,7 +153,7 @@ flowchart TD
 6. The agent schedules a check 30 minutes later (urgent wait).
 7. Each check follows the agent decision flow ([07-agent.md](07-agent.md)).
 
-## 4. Mixed recruitment wave workflow [PROPOSED; meaning OPEN OQ-07]
+## 4. Mixed recruitment wave workflow (ADR-020)
 
 ```mermaid
 flowchart TD
@@ -275,10 +275,10 @@ The most recent Contact for that donor whose request is not terminal and whose `
 
 ## 6. Reconfirmation and standby
 
-1. When the request becomes Booked, the agent schedules `step=reconfirm` at the reconfirmation time (default 18:00 local the day before the deadline, or 2 hours after booking if the deadline is less than 12 hours away; [PROPOSED] OQ-10).
+1. When the request becomes Booked, the agent schedules `step=reconfirm` at the reconfirmation time (default 18:00 local the day before the deadline, or 2 hours after booking if the deadline is less than 12 hours away; OQ-10).
 2. Each primary donor gets "Still coming at HH:MM?" with `rc:yes:<booking_id>` / `rc:no:<booking_id>`.
-3. The agent schedules `step=reconfirm_timeout` after the reconfirmation window (default 3 hours; [OPEN] OQ-10).
-4. Yes: booking `reconfirmed`. No: booking `cancelled`, then `promote_standby`. No answer by timeout: [OPEN] OQ-10 whether to cancel or keep (default in this package: keep the booking and flag it for staff, because cancelling a donor who just did not read the message may lose a donor).
+3. The agent schedules `step=reconfirm_timeout` after the reconfirmation window (3 hours; OQ-10).
+4. Yes: booking `reconfirmed`. No: booking `cancelled`, then `promote_standby`. No answer by timeout: the booking stays and staff are told (OQ-10, because cancelling a donor who just did not read the message may lose a donor).
 5. `promote_standby` offers the slot to the standby donor with the highest score; if none, the request returns to Recruiting when there is time.
 
 ```mermaid
@@ -317,7 +317,7 @@ flowchart LR
   D --> E[Show-up model v+1<br/>if not worse]
   D --> F[Learned buffer]
   D --> G[Demand forecast]
-  D --> H[Campaign model v+1]
+  D --> H[Campaign model v+1<br/>always used]
   E --> A
   F --> A
   G --> I[Location recommendations]
@@ -331,31 +331,43 @@ flowchart LR
 2. Export finished contacts with outcomes; build features ([06-ai-ml §2](06-ai-ml.md)).
 3. Train the show-up model; evaluate on the newest 20% by time; compare with the current model.
 4. Save the new version only if its AUC is not lower than the current one; always save metrics.
-5. Recompute the learned buffer; update forecasts; retrain the campaign model; refresh recommendations.
+5. Recompute the learned buffer; update forecasts; retrain the campaign model, which is always put in use (its comparison with the simpler methods is saved as a note); refresh recommendations.
 
 ## 9. Donation location recommendation
 
 ```mermaid
 flowchart TD
-  A[Weekly job or staff request] --> B[Forecast: blood types<br/>likely short next weeks]
+  A[Weekly job or staff request] --> G{Campaign model<br/>trained?}
+  G -->|no| N0[No campaign model<br/>is trained yet]
+  G -->|yes| B[Forecast: blood types<br/>likely short next weeks]
   B --> C[For each area:<br/>eligible opted-in donors of type]
-  C --> D[Rule-based score R<br/>normalized weighted factors]
-  C --> E[Campaign model M2<br/>predicted donations]
-  C --> F[Approved method M1<br/>sum of show-up scores]
-  D --> G{M2 model available<br/>and validated?}
-  E --> G
-  F --> E
-  G -->|yes| H[Rank areas by M2]
-  G -->|no| I[Rank areas by R]
-  H --> J[Pick best day and time<br/>from past turnout]
-  I --> J
-  J --> K[Top 3 recommendations<br/>with explanation]
+  C --> F[Method M1<br/>sum of show-up scores]
+  F --> E[Newest campaign model M2<br/>predicts donations for<br/>every day and time]
+  E --> H[Rank areas by M2<br/>with their best day and time]
+  C --> D[Rule-based score R<br/>for comparison only]
+  H --> K[Top 3 recommendations<br/>with explanation]
+  D -.->|shown next to it| K
   K --> L{Staff accept?}
   L -->|accept| M[Campaign held,<br/>actual donations recorded]
   L -->|reject| N[Status rejected]
-  M --> O[Learning job compares<br/>expected vs actual]
+  M --> O[Next training learns<br/>from the result]
 ```
 
 *Source: [`diagrams/08-location-recommendation.mmd`](diagrams/08-location-recommendation.mmd)*
 
+The rule score never replaces the model. Without a trained model there are no recommendations.
+
 Detailed in [06-ai-ml.md §3](06-ai-ml.md#3-donation-location-recommendation).
+
+## 10. Details settled while building
+
+| Situation | Behaviour |
+| --- | --- |
+| A donor said yes but picked no time yet | Counts as an expected answer when the next wave is sized |
+| Less than half a donor is missing | The agent waits instead of sending the minimum wave of 5 |
+| The deadline is before the first time slot of its day | The slots of the day before are offered |
+| A donor who already said yes writes free text | Staff see it under unclear replies. The booking stays |
+| A booked donor sends STOP | No more invitations. The booking stays until the donor cancels it or staff record an outcome |
+| A booked donor cancels | The best standby donor is promoted at once and the promotion is logged. If there is none, the agent wakes up and the request goes back to Recruiting |
+| No candidates left, or no time slot left | Staff are told once. The notice is not repeated while nothing changes |
+| Simulated donors | Chat IDs start at 900,000,000,000, so they never collide with real chats |
