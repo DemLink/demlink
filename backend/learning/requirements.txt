@@ -1,0 +1,5 @@
+# Training and notebooks only. The API, bot and agent do not need these packages.
+-r ../requirements.txt
+pandas>=2.2,<4.0
+scikit-learn>=1.5,<2.0
+matplotlib>=3.9,<4.0

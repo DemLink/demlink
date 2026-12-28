@@ -1,90 +1,123 @@
-"""Send-time feature extraction for donor show-up prediction (06-ai-ml.md §2.3).
+"""Send-time features of the show-up model (docs/06-ai-ml.md section 2.3).
 
-All features are computed strictly from information available at send time so
-training and inference share identical logic with zero target leakage.
+Training and live scoring both use this module. Every value is known before
+the message is sent, so the model never learns from the future.
 """
 
+import math
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
-from app.domain.models import BloodRequest, Donor
+from app.domain.enums import FINAL_BOOKING_STATUSES, BookingStatus, Intent, Urgency
+from app.domain.models import BloodRequest, Booking, Contact, Donor
+from app.localtime import local_date, to_local
 from app.services.areas import AreaMap
-
-# Addis Ababa is UTC+3 (EAT).
-_ADDIS_OFFSET = timedelta(hours=3)
-
-
-@dataclass(frozen=True)
-class DonorHistory:
-    """Summary of a donor's prior contact history before a given send time."""
-
-    prior_contacts: int = 0
-    prior_donations: int = 0
-    days_since_last_contact: float | None = None
-
 
 FEATURE_NAMES: tuple[str, ...] = (
     "distance_km",
     "past_donations",
-    "days_since_last_donation",
-    "is_morning",
+    "past_yes_rate",
+    "past_no_show_rate",
+    "days_since_last_contact",
     "is_urgent",
-    "is_weekend",
-    "prior_contacts",
-    "prior_donation_rate",
+    "is_morning",
+    "age",
 )
 
+MAX_DAYS_SINCE_CONTACT = 365.0
+_ANSWERS = frozenset({Intent.YES, Intent.NO, Intent.LATER})
 
-def _to_local(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        return dt
-    return dt.astimezone(timezone.utc) + _ADDIS_OFFSET
+
+@dataclass(frozen=True)
+class DonorHistory:
+    """What a donor did in requests that finished before the current one."""
+
+    contacts: int = 0
+    answers: int = 0
+    yes_answers: int = 0
+    bookings: int = 0
+    no_shows: int = 0
+    donations: int = 0
+    prior_yes_rate: float = 0.5
+
+    @property
+    def yes_rate(self) -> float:
+        """Share of yes answers, or the configured prior without any answer."""
+        return self.yes_answers / self.answers if self.answers else self.prior_yes_rate
+
+    @property
+    def no_show_rate(self) -> float:
+        return self.no_shows / self.bookings if self.bookings else 0.0
+
+
+def build_histories(
+    finished_contacts: Iterable[Contact], bookings: Iterable[Booking], prior_yes_rate: float
+) -> dict[str, DonorHistory]:
+    """Summarise finished requests per donor. Donors without history are left out."""
+    counts: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    finished_requests = set()
+    for contact in finished_contacts:
+        finished_requests.add(contact.request_id)
+        donor = counts[contact.donor_id]
+        donor["contacts"] += 1
+        if contact.intent in _ANSWERS:
+            donor["answers"] += 1
+        if contact.intent == Intent.YES:
+            donor["yes_answers"] += 1
+    for booking in bookings:
+        if booking.request_id not in finished_requests:
+            continue
+        if booking.status in FINAL_BOOKING_STATUSES:
+            donor = counts[booking.donor_id]
+            donor["bookings"] += 1
+            donor["no_shows"] += booking.status == BookingStatus.NO_SHOW
+            donor["donations"] += booking.status == BookingStatus.DONATED
+    return {
+        donor_id: DonorHistory(**values, prior_yes_rate=prior_yes_rate)
+        for donor_id, values in counts.items()
+    }
 
 
 def showup_features(
     donor: Donor,
-    request: BloodRequest,
-    sent_at: datetime,
-    centre_area_id: str,
-    area_map: AreaMap,
-    history: DonorHistory | None = None,
+    req: BloodRequest,
+    now: datetime,
+    history: DonorHistory,
+    areas: AreaMap,
 ) -> dict[str, float]:
-    """Compute the 8 send-time features for predicting donor show-up.
+    """Compute the eight approved features for messaging ``donor`` at ``now``.
 
-    ``is_morning`` is defined as request deadline before 12:00 local time (DI-12).
+    An unknown area gives ``nan`` as distance. Ranking skips such a donor.
     """
-    hist = history or DonorHistory()
-
-    if donor.area_id is not None and donor.area_id in area_map.areas and centre_area_id in area_map.areas:
-        distance_km = float(area_map.distance_km(donor.area_id, centre_area_id))
+    centre = areas.centres[req.centre_id]
+    if donor.area_id in areas.areas:
+        distance = areas.distance_km(donor.area_id, centre.area_id)
     else:
-        distance_km = 0.0
+        distance = math.nan
 
-    local_sent = _to_local(sent_at)
-    local_deadline = _to_local(request.deadline)
-
-    if donor.last_donation_date is not None:
-        days_since_last_donation = float(
-            max(0, (local_sent.date() - donor.last_donation_date).days)
-        )
+    if donor.last_contacted_at is None:
+        days_since_contact = MAX_DAYS_SINCE_CONTACT
     else:
-        days_since_last_donation = 365.0
-
-    is_morning = 1.0 if local_deadline.hour < 12 else 0.0
-    is_urgent = 1.0 if request.urgency.value == "urgent" else 0.0
-    is_weekend = 1.0 if local_deadline.weekday() >= 5 else 0.0
-
-    prior_donation_rate = (
-        hist.prior_donations / hist.prior_contacts if hist.prior_contacts > 0 else 0.5
-    )
+        elapsed_days = (now - donor.last_contacted_at).total_seconds() / 86400
+        days_since_contact = min(max(elapsed_days, 0.0), MAX_DAYS_SINCE_CONTACT)
 
     return {
-        "distance_km": round(distance_km, 3),
+        "distance_km": round(distance, 3),
         "past_donations": float(donor.past_donations),
-        "days_since_last_donation": days_since_last_donation,
-        "is_morning": is_morning,
-        "is_urgent": is_urgent,
-        "is_weekend": is_weekend,
-        "prior_contacts": float(hist.prior_contacts),
-        "prior_donation_rate": round(prior_donation_rate, 4),
+        "past_yes_rate": round(history.yes_rate, 4),
+        "past_no_show_rate": round(history.no_show_rate, 4),
+        "days_since_last_contact": round(days_since_contact, 2),
+        "is_urgent": float(req.urgency == Urgency.URGENT),
+        "is_morning": float(to_local(req.deadline).hour < 12),
+        "age": _age(donor, now),
     }
+
+
+def _age(donor: Donor, now: datetime) -> float:
+    if donor.date_of_birth is None:
+        return math.nan
+    today, born = local_date(now), donor.date_of_birth
+    before_birthday = (today.month, today.day) < (born.month, born.day)
+    return float(today.year - born.year - before_birthday)
